@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Virtual environment
+.venv/
+
+# Local secrets and settings
+.env
+
+# Django
+db.sqlite3
+db.sqlite3-journal
+/media/
+
+# Node and Tailwind (app.css is built from assets/css/input.css)
+node_modules/
+static/css/app.css
+
+# Test coverage
+.coverage
+htmlcov/
+
+# Editor and system files
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
