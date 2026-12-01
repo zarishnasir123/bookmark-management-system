@@ -1,0 +1,53 @@
+{% extends "core/base.html" %}
+{% load static %}
+{# Logged-in layout. Pages fill: title, breadcrumb, eyebrow, heading, subheading, actions, content. #}
+
+{% block scripts %}
+  <script src="{% static 'core/js/menu.js' %}" defer></script>
+{% endblock %}
+
+{% block body %}
+  {% include "core/partials/sidebar.html" %}
+
+  {# Dark layer behind the open sidebar on phones. Clicking it closes the menu. #}
+  <div id="sidebar-backdrop" class="fixed inset-0 z-30 hidden bg-sage-950/40 lg:hidden" data-menu-close></div>
+
+  <div class="flex min-h-screen flex-col lg:pl-64">
+    <header class="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-sage-200 bg-white/95 px-4 backdrop-blur sm:px-6 lg:h-[72px] lg:px-10">
+      <button type="button" class="-ml-2 cursor-pointer rounded-lg p-2 text-sage-600 hover:bg-sage-100 lg:hidden"
+              data-menu-open aria-controls="sidebar" aria-expanded="false">
+        <span class="sr-only">Open menu</span>
+        {% include "core/icons/menu.html" %}
+      </button>
+      <nav aria-label="Breadcrumb" class="min-w-0 flex-1 truncate text-sm">
+        <span class="text-sage-500">Workspace</span>
+        <span class="mx-2 text-sage-300">/</span>
+        <span class="text-sage-800">{% block breadcrumb %}{% endblock %}</span>
+      </nav>
+      <span class="avatar" title="{{ user.username }}">{{ user.username|first|upper }}</span>
+    </header>
+
+    <main class="flex-1 px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
+      {% include "core/partials/messages.html" %}
+
+      <div class="mb-8 flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+        <div class="min-w-0">
+          <p class="eyebrow">{% block eyebrow %}{% endblock %}</p>
+          <h1 class="mt-3 text-3xl font-bold tracking-tight text-sage-900 sm:text-4xl">{% block heading %}{% endblock %}</h1>
+          <p class="mt-3 text-base text-sage-500">{% block subheading %}{% endblock %}</p>
+        </div>
+        <div class="shrink-0">{% block actions %}{% endblock %}</div>
+      </div>
+
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="mx-4 flex flex-col gap-2 border-t border-sage-200 py-6 text-xs text-sage-500 sm:mx-6 sm:flex-row sm:items-center sm:justify-between lg:mx-10">
+      <span>BookMark Management System</span>
+      <span class="inline-flex items-center gap-1.5">
+        {% include "core/icons/lock.html" with class="size-3.5" %}
+        Your collection. Your control.
+      </span>
+    </footer>
+  </div>
+{% endblock %}

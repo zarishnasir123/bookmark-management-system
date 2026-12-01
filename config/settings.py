@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     # Our apps
+    'core',  # the shared frame: base page, layouts, icons, home page
     'accounts',
     'bookmarks',
 ]
@@ -65,8 +66,9 @@ ROOT_URLCONF = 'config.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        # All our HTML pages live in one "templates" folder at the top.
-        'DIRS': [BASE_DIR / 'templates'],
+        # No shared top-level folder: each app keeps its own pages in
+        # <app>/templates/<app>/, and APP_DIRS below tells Django to look there.
+        'DIRS': [],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -135,9 +137,8 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
-
-# Our own CSS, JavaScript, and images live in the "static" folder at the top.
-STATICFILES_DIRS = [BASE_DIR / 'static']
+# Each app keeps its own CSS, JavaScript, and images in <app>/static/<app>/.
+# Django finds them there by itself, so we need no STATICFILES_DIRS.
 
 
 # Email

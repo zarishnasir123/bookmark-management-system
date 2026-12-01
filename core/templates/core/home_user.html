@@ -1,0 +1,23 @@
+{% extends "core/layouts/app.html" %}
+
+{% block title %}Home · BookMark{% endblock %}
+{% block breadcrumb %}Home{% endblock %}
+{% block eyebrow %}Your personal workspace{% endblock %}
+{% block heading %}A home for your good finds.{% endblock %}
+{% block subheading %}Welcome back, {{ user.username }}. Pick up where curiosity left off.{% endblock %}
+
+{% block actions %}
+  <a href="#" class="btn btn-primary">{% include "core/icons/plus.html" with class="size-4" %} Add bookmark</a>
+{% endblock %}
+
+{% block content %}
+  <div class="card flex flex-col items-center px-6 py-14 text-center">
+    <span class="inline-flex size-12 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+      {% include "core/icons/bookmark.html" with class="size-6" %}
+    </span>
+    <h2 class="mt-4 text-lg font-semibold text-sage-900">Your collection is empty for now</h2>
+    <p class="mt-2 max-w-md text-sm text-sage-500">
+      Bookmarks you save will show up here, with your notes, categories, and tags.
+    </p>
+  </div>
+{% endblock %}

@@ -15,7 +15,7 @@ db.sqlite3-journal
 
 # Node and Tailwind (app.css is built from assets/css/input.css)
 node_modules/
-static/css/app.css
+core/static/core/css/app.css
 
 # Test coverage
 .coverage

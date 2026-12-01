@@ -1,0 +1,89 @@
+/*
+  The Tailwind file we write.
+  "npm run dev" and "npm run build" turn it into core/static/core/css/app.css,
+  which is the file the browser loads. Never edit app.css by hand.
+*/
+@import "tailwindcss";
+@plugin "@tailwindcss/forms";
+
+/*
+  Our design colors, saved once by name.
+  Tailwind turns each one into classes, for example
+  bg-brand-600, text-sage-500, or border-sage-200.
+*/
+@theme {
+  /* The deep green from the screens: buttons, links, the logo */
+  --color-brand-50: #eff7f2;
+  --color-brand-100: #dcede3;
+  --color-brand-200: #bbdbc9;
+  --color-brand-300: #8ec1a6;
+  --color-brand-400: #5ea181;
+  --color-brand-500: #3d8466;
+  --color-brand-600: #1f6b53;
+  --color-brand-700: #1a5a46;
+  --color-brand-800: #184a3a;
+  --color-brand-900: #173d31;
+  --color-brand-950: #0c241c;
+
+  /* Soft green-gray: text, borders, and the page background */
+  --color-sage-50: #f5f8f6;
+  --color-sage-100: #ecf1ee;
+  --color-sage-200: #e0e7e3;
+  --color-sage-300: #c9d4ce;
+  --color-sage-400: #a2b0a8;
+  --color-sage-500: #77877e;
+  --color-sage-600: #5b6b62;
+  --color-sage-700: #44524a;
+  --color-sage-800: #2e3a34;
+  --color-sage-900: #1f2a24;
+  --color-sage-950: #111914;
+
+  /* Warm tone for the round letter avatars */
+  --color-sand-100: #f4ebdf;
+  --color-sand-700: #8a6a48;
+}
+
+/*
+  A few named styles for things we repeat on many pages.
+  For one-off styling, we put Tailwind classes straight in the HTML.
+*/
+@layer components {
+  .btn {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600;
+  }
+  .btn-primary {
+    @apply bg-brand-600 text-white shadow-sm hover:bg-brand-700;
+  }
+  .btn-secondary {
+    @apply border border-sage-200 bg-white text-sage-800 hover:bg-sage-50;
+  }
+
+  .card {
+    @apply rounded-2xl border border-sage-200 bg-white shadow-xs;
+  }
+
+  /* The small green label above page titles, with a short line before it */
+  .eyebrow {
+    @apply flex items-center gap-3 text-xs font-semibold tracking-[0.16em] text-brand-600 uppercase;
+  }
+  .eyebrow::before {
+    content: "";
+    @apply h-px w-5 bg-brand-500;
+  }
+
+  /* Round letter avatar, like the "L" in the screens */
+  .avatar {
+    @apply inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-sand-100 text-sm font-semibold text-sand-700;
+  }
+
+  /* Sidebar links */
+  .nav-heading {
+    @apply px-3 text-[11px] font-semibold tracking-[0.14em] text-sage-500 uppercase;
+  }
+  .nav-link {
+    @apply flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sage-600 transition-colors hover:bg-sage-100 hover:text-sage-900 focus-visible:outline-2 focus-visible:outline-brand-600;
+  }
+  .nav-link-active {
+    @apply flex items-center gap-3 rounded-lg bg-brand-50 px-3 py-2.5 text-sm font-semibold text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600;
+  }
+}

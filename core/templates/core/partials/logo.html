@@ -1,0 +1,10 @@
+{# The BookMark logo. With compact=True, the small subtitle hides on phones. #}
+<span class="inline-flex items-center gap-3">
+  <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white shadow-sm">
+    {% include "core/icons/bookmark.html" with class="size-5" %}
+  </span>
+  <span class="leading-tight">
+    <span class="block text-xl font-bold tracking-tight text-sage-900">BookMark<span class="text-brand-500">.</span></span>
+    <span class="{% if compact %}hidden sm:block{% else %}block{% endif %} text-xs text-sage-500">Management System</span>
+  </span>
+</span>

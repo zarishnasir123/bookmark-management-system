@@ -1,0 +1,15 @@
+{
+  "name": "bookmark-management-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tailwind CSS build tools for the BookMark Management System",
+  "scripts": {
+    "dev": "tailwindcss -i ./assets/css/input.css -o ./core/static/core/css/app.css --watch",
+    "build": "tailwindcss -i ./assets/css/input.css -o ./core/static/core/css/app.css --minify"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "@tailwindcss/forms": "^0.5.11",
+    "tailwindcss": "^4.3.5"
+  }
+}

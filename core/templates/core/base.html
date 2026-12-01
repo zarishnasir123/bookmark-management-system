@@ -1,0 +1,15 @@
+{% load static %}<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}BookMark Management System{% endblock %}</title>
+    <link rel="icon" href="{% static 'core/img/favicon.svg' %}" type="image/svg+xml">
+    {# app.css is built by Tailwind from assets/css/input.css #}
+    <link rel="stylesheet" href="{% static 'core/css/app.css' %}">
+    {% block scripts %}{% endblock %}
+  </head>
+  <body class="min-h-screen bg-sage-50 font-sans text-sage-700 antialiased">
+    {% block body %}{% endblock %}
+  </body>
+</html>

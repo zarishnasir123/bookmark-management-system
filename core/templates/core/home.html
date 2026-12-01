@@ -1,0 +1,77 @@
+{% extends "core/layouts/public.html" %}
+
+{% block content %}
+  <section class="mx-auto grid max-w-6xl items-center gap-12 px-4 py-10 sm:px-6 lg:grid-cols-2 lg:py-16">
+    <div>
+      <p class="eyebrow">Your personal knowledge space</p>
+      <h1 class="mt-5 text-4xl font-bold tracking-tight text-sage-900 sm:text-5xl">
+        Good finds deserve a place of their own.
+      </h1>
+      <p class="mt-5 max-w-xl text-lg leading-relaxed text-sage-600">
+        Save useful links, add your thoughts, and make room for whatever you learn next.
+      </p>
+
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a href="#" class="btn btn-primary px-5 py-3">Create your collection</a>
+        <a href="#" class="btn btn-secondary px-5 py-3">Log in</a>
+      </div>
+
+      <ul class="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-sage-600">
+        <li class="flex items-center gap-2">{% include "core/icons/check.html" with class="size-4 text-brand-600" %} Your own collection</li>
+        <li class="flex items-center gap-2">{% include "core/icons/check.html" with class="size-4 text-brand-600" %} Private by default</li>
+        <li class="flex items-center gap-2">{% include "core/icons/check.html" with class="size-4 text-brand-600" %} Easy to find again</li>
+      </ul>
+    </div>
+
+    {# Dark green story panel with a sample bookmark, like the sign-up screen #}
+    <div class="relative overflow-hidden rounded-3xl bg-brand-900 p-6 sm:p-10">
+      <div aria-hidden="true" class="pointer-events-none absolute -right-28 -bottom-28 size-96 rounded-full border border-white/10"></div>
+      <div aria-hidden="true" class="pointer-events-none absolute -right-12 -bottom-12 size-64 rounded-full border border-white/10"></div>
+
+      <article class="relative rounded-2xl border border-white/15 bg-white/5 p-6 text-white shadow-2xl">
+        <div class="flex items-start gap-3">
+          <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-lg font-bold text-brand-700">dj</span>
+          <div class="min-w-0 flex-1">
+            <h2 class="font-semibold">Understanding Django authentication</h2>
+            <p class="mt-1 text-sm text-white/60">docs.djangoproject.com</p>
+          </div>
+          {% include "core/icons/bookmark.html" with class="size-5 shrink-0 text-white/70" %}
+        </div>
+        <p class="mt-4 text-sm leading-relaxed text-white/75">
+          Everything I need for login, logout, and protecting my personal workspace.
+        </p>
+        <div class="mt-4 flex flex-wrap gap-2">
+          <span class="rounded-md border border-white/15 px-2 py-1 text-xs text-white/80">Django</span>
+          <span class="rounded-md border border-white/15 px-2 py-1 text-xs text-white/80">authentication</span>
+          <span class="rounded-md border border-white/15 px-2 py-1 text-xs text-white/80">reference</span>
+        </div>
+        <div class="mt-5 flex items-center justify-between border-t border-white/10 pt-4 text-xs text-white/60">
+          <span class="inline-flex items-center gap-1.5">{% include "core/icons/lock.html" with class="size-3.5" %} Private bookmark</span>
+          <span>Saved for later</span>
+        </div>
+      </article>
+
+      <p class="relative mt-6 text-sm text-white/60">A little less searching. A lot more discovering.</p>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+    <div class="grid gap-4 sm:grid-cols-3">
+      <div class="card p-6">
+        <span class="inline-flex size-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600">{% include "core/icons/bookmark.html" %}</span>
+        <h2 class="mt-4 font-semibold text-sage-900">Save the link</h2>
+        <p class="mt-1 text-sm leading-relaxed text-sage-500">Keep the address of every useful page in one place.</p>
+      </div>
+      <div class="card p-6">
+        <span class="inline-flex size-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600">{% include "core/icons/book-open.html" %}</span>
+        <h2 class="mt-4 font-semibold text-sage-900">Add a short note</h2>
+        <p class="mt-1 text-sm leading-relaxed text-sage-500">Write down why it helps, so future you still knows.</p>
+      </div>
+      <div class="card p-6">
+        <span class="inline-flex size-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600">{% include "core/icons/search.html" %}</span>
+        <h2 class="mt-4 font-semibold text-sage-900">Find it again</h2>
+        <p class="mt-1 text-sm leading-relaxed text-sage-500">Search your notes, categories, and tags in seconds.</p>
+      </div>
+    </div>
+  </section>
+{% endblock %}
