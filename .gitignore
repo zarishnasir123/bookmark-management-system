@@ -13,9 +13,12 @@ db.sqlite3
 db.sqlite3-journal
 /media/
 
-# Node and Tailwind (app.css is built from assets/css/input.css)
+# Node and Tailwind (app.css is built from frontend/assets/css/input.css)
 node_modules/
-core/static/core/css/app.css
+frontend/prototype/static/core/css/app.css
+
+# Docs and screen designs stay on this computer only
+docs/
 
 # Test coverage
 .coverage

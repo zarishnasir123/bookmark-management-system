@@ -1,6 +1,6 @@
 /*
   The Tailwind file we write.
-  "npm run dev" and "npm run build" turn it into core/static/core/css/app.css,
+  "npm run dev" and "npm run build" turn it into prototype/static/core/css/app.css,
   which is the file the browser loads. Never edit app.css by hand.
 */
 @import "tailwindcss";

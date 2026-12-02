@@ -1,11 +1,7 @@
-"""URLs for the core app: the home page."""
-from django.urls import path
+"""URLs for the core app: shared API endpoints."""
 
-from . import views
-
-# The namespace for this app. Links use it like this: {% url 'core:home' %}
+# The namespace for this app. Code uses it like this: reverse('core:health')
 app_name = 'core'
 
 urlpatterns = [
-    path('', views.HomeView.as_view(), name='home'),
 ]
