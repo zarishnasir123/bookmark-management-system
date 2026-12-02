@@ -17,10 +17,17 @@ cd backend
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+
+# Private settings: copy the example, then paste a new secret key into .env
+Copy-Item .env.example .env
+python -c "import secrets; print(secrets.token_urlsafe(50))"
+
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py runserver
 ```
+
+`backend/.env` holds private settings like the secret key. Git ignores it, so it never reaches GitHub.
 
 The admin is at http://127.0.0.1:8000/admin/.
 

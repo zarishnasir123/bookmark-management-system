@@ -13,25 +13,32 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Read KEY=value lines from backend/.env, your private settings that git never sees.
+ENV_FILE = BASE_DIR / '.env'
+if ENV_FILE.exists():
+    for line in ENV_FILE.read_text(encoding='utf-8').splitlines():
+        line = line.strip()
+        if line and not line.startswith('#') and '=' in line:
+            key, value = line.split('=', 1)
+            os.environ.setdefault(key.strip(), value.strip())
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-# A real server sets the DJANGO_SECRET_KEY environment variable.
-# The second value is only a fallback for your own computer.
-SECRET_KEY = os.environ.get(
-    'DJANGO_SECRET_KEY',
-    'django-insecure-b-u2k$wy)w66tg20g54j$wqkccv=omo3^()mq@yxk&(uk$#0_6',
-)
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
+if not SECRET_KEY:
+    raise ImproperlyConfigured('Set DJANGO_SECRET_KEY in backend/.env. See backend/.env.example.')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-# DEBUG is on by default on your computer.
-# A real server sets DJANGO_DEBUG=False to turn it off.
-DEBUG = os.environ.get('DJANGO_DEBUG', 'True') == 'True'
+# DEBUG stays off unless backend/.env turns it on.
+DEBUG = os.environ.get('DJANGO_DEBUG') == 'True'
 
 ALLOWED_HOSTS = []
 

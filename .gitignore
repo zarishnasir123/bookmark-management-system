@@ -20,6 +20,10 @@ frontend/prototype/static/core/css/app.css
 # Docs and screen designs stay on this computer only
 docs/
 
+# Demo data (seed command and its test) stays on this computer only
+backend/bookmarks/management/commands/seed_demo.py
+backend/bookmarks/tests/test_seed_demo.py
+
 # Test coverage
 .coverage
 htmlcov/

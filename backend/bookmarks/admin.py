@@ -1,3 +1,39 @@
 from django.contrib import admin
+from django.db.models import Count
 
-# Register your models here.
+from .models import Bookmark, Category, Tag
+
+
+class OwnedLabelAdmin(admin.ModelAdmin):
+    list_display = ['name', 'owner', 'bookmark_count', 'created_at']
+    list_filter = ['owner']
+    search_fields = ['name', 'owner__username']
+    list_select_related = ['owner']
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(bookmark_count=Count('bookmarks'))
+
+    @admin.display(description='Bookmarks', ordering='bookmark_count')
+    def bookmark_count(self, obj):
+        return obj.bookmark_count
+
+
+@admin.register(Category)
+class CategoryAdmin(OwnedLabelAdmin):
+    pass
+
+
+@admin.register(Tag)
+class TagAdmin(OwnedLabelAdmin):
+    pass
+
+
+@admin.register(Bookmark)
+class BookmarkAdmin(admin.ModelAdmin):
+    list_display = ['title', 'owner', 'category', 'is_public', 'created_at']
+    list_filter = ['is_public', 'created_at', 'owner']
+    search_fields = ['title', 'url', 'notes', 'owner__username']
+    list_select_related = ['owner', 'category']
+    autocomplete_fields = ['category', 'tags']
+    readonly_fields = ['shared_at', 'created_at', 'updated_at']
+    date_hierarchy = 'created_at'
