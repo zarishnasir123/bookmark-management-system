@@ -47,12 +47,15 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'core',  
+    'corsheaders',
+    'core',
     'accounts',
     'bookmarks',
 ]
 
 MIDDLEWARE = [
+    # First, so every answer gets its CORS headers.
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -67,8 +70,8 @@ ROOT_URLCONF = 'config.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        # Our apps serve JSON, not pages. Only the admin and the browsable API
-        # use templates, and APP_DIRS below finds them inside those packages.
+        # Our apps answer in JSON, not pages. Only the admin uses templates,
+        # and APP_DIRS below finds them inside Django.
         'DIRS': [],
         'APP_DIRS': True,
         'OPTIONS': {
@@ -138,8 +141,8 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
-# Only the admin and the browsable API have static files, and Django finds them
-# inside those packages. The frontend's CSS and JavaScript live in frontend/.
+# Only the admin has static files, and Django finds them by itself.
+# The frontend's CSS and JavaScript live in frontend/.
 
 
 # Email
@@ -150,3 +153,15 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+
+# API
+
+# Frontend addresses that may call the API. Change them in backend/.env.
+cors_origins = os.environ.get(
+    'DJANGO_CORS_ALLOWED_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173'
+)
+CORS_ALLOWED_ORIGINS = []
+for origin in cors_origins.split(','):
+    if origin.strip():
+        CORS_ALLOWED_ORIGINS.append(origin.strip())
