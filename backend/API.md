@@ -148,12 +148,15 @@ You can add these to the address, alone or together, like `/api/bookmarks/?q=dja
 | `category` | Only bookmarks in this category (its id) | Someone else's or an unknown id answers `400` |
 | `tag` | Only bookmarks with this tag (its name, in any case) | An unknown name gives an empty list |
 | `sort` | `newest` (the default), `oldest`, or `title` (A to Z). Favorites always come first | Anything else answers `400` |
+| `visibility` | `all` (the default), `private`, or `public` | Anything else answers `400` |
 | `page_size` | How many per page, from 1 to 50. The default is 10 | `0`, `51`, or `abc` answers `400` |
 | `page` | Which page | A wrong number gives page 1 |
 
 The `next` and `previous` links keep all your values, so the next page has the same filters.
 
-**`POST /api/bookmarks/`** saves a new bookmark. `title` and `url` are required. `notes`, `category` (the id of one of your categories), `tags`, and `is_favorite` are optional. The URL must start with `http://` or `https://`.
+**`POST /api/bookmarks/`** saves a new bookmark. `title` and `url` are required. `notes`, `category` (the id of one of your categories), `tags`, `is_favorite`, and `is_public` are optional. The URL must start with `http://` or `https://`. A new bookmark is private unless you send `"is_public": true`.
+
+`is_favorite` and `is_public` take only JSON `true` or `false`. Text like `"0"`, `"false"`, or `"no"` answers `400`, so a bookmark never becomes public by mistake.
 
 ```json
 {"title": "Django Login Tutorial", "url": "https://docs.djangoproject.com/en/6.1/topics/auth/", "notes": "This explains Django login.", "tags": ["authentication", "Reference"]}
@@ -235,3 +238,56 @@ In the tags list, each tag also has `used_in`: the categories of the bookmarks t
 ```json
 {"deleted": 3}
 ```
+
+### Dashboard
+
+**`GET /api/dashboard/`** shows numbers about your own collection. Every number counts only your own things.
+
+```json
+{
+  "totals": {
+    "bookmarks": 12,
+    "private": 8,
+    "public": 4,
+    "categories": 6,
+    "tags": 12,
+    "bookmarks_with_tags": 12,
+    "categories_with_tags": 6
+  },
+  "recent": ["...your 6 newest bookmarks, like in the bookmarks list..."],
+  "top_categories": [{"id": 3, "name": "Django", "color": "#3d8466", "bookmark_count": 5}]
+}
+```
+
+- `recent`: your 6 newest bookmarks, newest first. Favorites do not jump ahead here.
+- `top_categories`: up to 6 of your categories, the most used first. The full list is at `/api/categories/`.
+- `bookmarks_with_tags`: bookmarks with at least one tag. `categories_with_tags`: categories with at least one tagged bookmark.
+
+### Public sharing
+
+An owner can make one bookmark public with `PATCH /api/bookmarks/<id>/` and `{"is_public": true}`. Its `shared_at` then gets the date and time. `{"is_public": false}` makes it private again at once.
+
+These two endpoints are **open to everyone**: no token is needed.
+
+**`GET /api/public/bookmarks/`** lists the public bookmarks of every user, the most recently shared first, 10 per page. It takes `q` (searches the title, the URL, and the notes), `sort` (`newest`, `oldest`, or `title`), `page_size`, and `page`.
+
+**`GET /api/public/bookmarks/<id>/`** shows one public bookmark. A private bookmark answers `404`, the same as one that doesn't exist.
+
+A public bookmark shows only these fields:
+
+```json
+{
+  "id": 12,
+  "title": "Understanding Django authentication",
+  "url": "https://docs.djangoproject.com/en/6.1/topics/auth/",
+  "domain": "docs.djangoproject.com",
+  "notes": "A clear reference for login and logout.",
+  "owner": "learner_dev",
+  "shared_at": "2026-12-03T10:00:00+00:00"
+}
+```
+
+- The owner's email, category, and tags are never shown (SRS FR-13).
+- Public pages are read-only: `POST`, `PUT`, `PATCH`, and `DELETE` answer `405`.
+- The notes are shared too. Before making a bookmark public, the frontend must say so.
+- The notes are plain text. The frontend must show them as text, never as HTML.

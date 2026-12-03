@@ -9,6 +9,13 @@ BOOKMARK_ORDERS = {
     'title': [Lower('title'), 'id'],
 }
 
+# The ?sort= choices of the public Explore list.
+PUBLIC_ORDERS = {
+    'newest': ['-shared_at', '-id'],
+    'oldest': ['shared_at', 'id'],
+    'title': [Lower('title'), 'id'],
+}
+
 # The ?sort= choices of the categories and tags lists. They need bookmark_count.
 LABEL_ORDERS = {
     'name': [Lower('name')],

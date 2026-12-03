@@ -315,7 +315,87 @@ GET {{base}}/categories/?sort=most_used
 Authorization: Bearer {{login.response.body.$.access}}
 
 
-#################### 6. Privacy check with a second user ####################
+#################### 6. Dashboard ####################
+
+### My dashboard (totals, my 6 newest bookmarks, my top categories)
+GET {{base}}/dashboard/
+Authorization: Bearer {{login.response.body.$.access}}
+
+
+#################### 7. Public sharing (SRS Test 6) ####################
+
+### Save a bookmark to share (new bookmarks are private: "is_public": false)
+# @name shared
+POST {{base}}/bookmarks/
+Authorization: Bearer {{login.response.body.$.access}}
+Content-Type: application/json
+
+{
+  "title": "Understanding Django authentication",
+  "url": "https://docs.djangoproject.com/en/6.1/topics/auth/default/",
+  "notes": "These notes become public too when the bookmark is shared."
+}
+
+### A guest tries to open it while it is private (no token: answers 404)
+GET {{base}}/public/bookmarks/{{shared.response.body.$.id}}/
+
+### SRS Test 6, step 1: make it public ("shared_at" gets a date)
+PATCH {{base}}/bookmarks/{{shared.response.body.$.id}}/
+Authorization: Bearer {{login.response.body.$.access}}
+Content-Type: application/json
+
+{
+  "is_public": true
+}
+
+### SRS Test 6, step 2: a guest opens it (no token: answers 200 with only the allowed fields)
+GET {{base}}/public/bookmarks/{{shared.response.body.$.id}}/
+
+### Explore: every public bookmark, most recently shared first (no token)
+GET {{base}}/public/bookmarks/
+
+### Explore: search
+GET {{base}}/public/bookmarks/?q=authentication
+
+### A guest cannot change it (answers 405)
+PATCH {{base}}/public/bookmarks/{{shared.response.body.$.id}}/
+Content-Type: application/json
+
+{
+  "title": "Changed by a guest"
+}
+
+### My public bookmarks only
+GET {{base}}/bookmarks/?visibility=public
+Authorization: Bearer {{login.response.body.$.access}}
+
+### My dashboard again ("public" went up by one)
+GET {{base}}/dashboard/
+Authorization: Bearer {{login.response.body.$.access}}
+
+### "0" is not false: only true or false is accepted (answers 400)
+PATCH {{base}}/bookmarks/{{shared.response.body.$.id}}/
+Authorization: Bearer {{login.response.body.$.access}}
+Content-Type: application/json
+
+{
+  "is_public": "0"
+}
+
+### SRS Test 6, step 3: make it private again ("shared_at" becomes null)
+PATCH {{base}}/bookmarks/{{shared.response.body.$.id}}/
+Authorization: Bearer {{login.response.body.$.access}}
+Content-Type: application/json
+
+{
+  "is_public": false
+}
+
+### SRS Test 6, step 4: a new guest request can no longer open it (answers 404)
+GET {{base}}/public/bookmarks/{{shared.response.body.$.id}}/
+
+
+#################### 8. Privacy check with a second user ####################
 
 ### Register a second user
 POST {{base}}/auth/register/
@@ -343,6 +423,14 @@ Authorization: Bearer {{login2.response.body.$.access}}
 
 ### The second user's list is empty
 GET {{base}}/bookmarks/
+Authorization: Bearer {{login2.response.body.$.access}}
+
+### The second user's dashboard counts only the second user's things
+GET {{base}}/dashboard/
+Authorization: Bearer {{login2.response.body.$.access}}
+
+### The first user's private bookmark is not at the public address either (answers 404)
+GET {{base}}/public/bookmarks/{{shared.response.body.$.id}}/
 Authorization: Bearer {{login2.response.body.$.access}}
 
 ### The second user tries to open the first user's category (answers 404)
@@ -384,7 +472,7 @@ Content-Type: application/json
 }
 
 
-#################### 7. Delete ####################
+#################### 9. Delete ####################
 
 ### Delete the bookmark (answers 204)
 DELETE {{base}}/bookmarks/{{created.response.body.$.id}}/
@@ -411,7 +499,7 @@ GET {{base}}/tags/
 Authorization: Bearer {{login.response.body.$.access}}
 
 
-#################### 8. Tokens and logout ####################
+#################### 10. Tokens and logout ####################
 
 ### Get new tokens (the old refresh token then stops working)
 POST {{base}}/auth/refresh/

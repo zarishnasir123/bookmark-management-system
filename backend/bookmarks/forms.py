@@ -43,13 +43,29 @@ class TagNamesField(forms.Field):
                 )
 
 
+class JsonBooleanField(forms.BooleanField):
+    """Only JSON true or false. Anything else, like "0" or "no", is refused."""
+
+    # TextInput hands over the value as it is. The normal checkbox would turn "0" into True.
+    widget = forms.TextInput
+
+    def to_python(self, value):
+        if value is None:
+            return False
+        if value is True or value is False:
+            return value
+        raise forms.ValidationError('Send true or false.')
+
+
 class BookmarkForm(forms.ModelForm):
     # Our own field: the model's tags field would want tag ids, but we take names.
     tags = TagNamesField(required=False)
 
     class Meta:
         model = Bookmark
-        fields = ['title', 'url', 'notes', 'category', 'is_favorite']
+        fields = ['title', 'url', 'notes', 'category', 'is_favorite', 'is_public']
+        # is_public decides who can read the notes, so it must never be a guess.
+        field_classes = {'is_favorite': JsonBooleanField, 'is_public': JsonBooleanField}
 
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
@@ -99,11 +115,13 @@ class ListFilterForm(forms.Form):
 
 class BookmarkFilterForm(ListFilterForm):
     SORTS = [('newest', 'Newest first'), ('oldest', 'Oldest first'), ('title', 'Title A to Z')]
+    VISIBILITIES = [('all', 'All'), ('private', 'Only private'), ('public', 'Only public')]
 
     category = forms.ModelChoiceField(queryset=Category.objects.none(), required=False)
     tag = forms.CharField(required=False, max_length=LABEL_NAME_LENGTH)
-    # empty_value: the sort to use when the address has none.
+    # empty_value: the choice to use when the address has none.
     sort = forms.TypedChoiceField(choices=SORTS, required=False, empty_value='newest')
+    visibility = forms.TypedChoiceField(choices=VISIBILITIES, required=False, empty_value='all')
 
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
@@ -117,3 +135,9 @@ class LabelFilterForm(ListFilterForm):
     sort = forms.TypedChoiceField(choices=SORTS, required=False, empty_value='name')
     # TextInput hands over the text as it is, so "0" and "false" both mean no.
     unused = forms.BooleanField(required=False, widget=forms.TextInput)
+
+
+class PublicFilterForm(ListFilterForm):
+    SORTS = [('newest', 'Recently shared'), ('oldest', 'Shared longest ago'), ('title', 'Title A to Z')]
+
+    sort = forms.TypedChoiceField(choices=SORTS, required=False, empty_value='newest')

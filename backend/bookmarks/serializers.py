@@ -49,3 +49,16 @@ def bookmark_to_dict(bookmark):
         'created_at': to_iso(bookmark.created_at),
         'updated_at': to_iso(bookmark.updated_at),
     }
+
+
+def public_bookmark_to_dict(bookmark):
+    """Only what the SRS allows on a public page: no email, no category, no tags."""
+    return {
+        'id': bookmark.pk,
+        'title': bookmark.title,
+        'url': bookmark.url,
+        'domain': bookmark.domain,
+        'notes': bookmark.notes,
+        'owner': bookmark.owner.username,
+        'shared_at': to_iso(bookmark.shared_at),
+    }

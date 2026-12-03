@@ -1,5 +1,6 @@
+from django.contrib.auth.decorators import login_not_required
 from django.db import IntegrityError, transaction
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.db.models.functions import Lower
 from django.http import HttpResponse, JsonResponse
 
@@ -11,11 +12,21 @@ from .forms import (
     BookmarkForm,
     CategoryForm,
     LabelFilterForm,
+    PublicFilterForm,
     TagForm,
 )
 from .models import Bookmark, Category, Tag
-from .querysets import LABEL_ORDERS
-from .serializers import bookmark_to_dict, category_info, tag_info, tag_names
+from .querysets import LABEL_ORDERS, PUBLIC_ORDERS
+from .serializers import (
+    bookmark_to_dict,
+    category_info,
+    public_bookmark_to_dict,
+    tag_info,
+    tag_names,
+)
+
+# How many recent bookmarks and top categories the dashboard shows.
+DASHBOARD_SIZE = 6
 
 
 def find_same_link(user, url):
@@ -55,6 +66,10 @@ def filtered_bookmarks(user, filters):
         bookmarks = bookmarks.filter(category=filters['category'])
     if filters['tag']:
         bookmarks = bookmarks.filter(tags__name__iexact=filters['tag'])
+    if filters['visibility'] == 'private':
+        bookmarks = bookmarks.filter(is_public=False)
+    if filters['visibility'] == 'public':
+        bookmarks = bookmarks.filter(is_public=True)
     return bookmarks.sorted_by(filters['sort'])
 
 
@@ -112,6 +127,7 @@ def bookmark_detail(request, pk):
             'notes': bookmark.notes,
             'category': bookmark.category_id,
             'is_favorite': bookmark.is_favorite,
+            'is_public': bookmark.is_public,
             'tags': tag_names(bookmark),
         }
         current.update(data)
@@ -274,3 +290,80 @@ def unused_tags(request):
     # Unused tags have no links to delete with them, so this is the number of tags.
     deleted, _ = unused.delete()
     return JsonResponse({'deleted': deleted})
+
+
+# The dashboard: numbers about your own collection.
+
+
+def dashboard_totals(user):
+    """Every number on the dashboard, counted by the database from this user's data."""
+    bookmarks = Bookmark.objects.owned_by(user)
+    categories = Category.objects.owned_by(user)
+
+    # One query counts all bookmarks and the public ones together.
+    counts = bookmarks.aggregate(all=Count('id'), public=Count('id', filter=Q(is_public=True)))
+
+    return {
+        'bookmarks': counts['all'],
+        'private': counts['all'] - counts['public'],
+        'public': counts['public'],
+        'categories': categories.count(),
+        'tags': Tag.objects.owned_by(user).count(),
+        # distinct(): a bookmark with three tags still counts once.
+        'bookmarks_with_tags': bookmarks.filter(tags__isnull=False).distinct().count(),
+        'categories_with_tags': categories.filter(bookmarks__tags__isnull=False).distinct().count(),
+    }
+
+
+@allow_methods('GET')
+def dashboard(request):
+    user = request.user
+
+    recent = []
+    newest = Bookmark.objects.owned_by(user).with_relations().order_by('-created_at', '-id')
+    for bookmark in newest[:DASHBOARD_SIZE]:
+        recent.append(bookmark_to_dict(bookmark))
+
+    top_categories = []
+    most_used = labels_with_counts(Category, user).order_by('-bookmark_count', Lower('name'))
+    for category in most_used[:DASHBOARD_SIZE]:
+        top_categories.append(category_info(category))
+
+    return JsonResponse({
+        'totals': dashboard_totals(user),
+        'recent': recent,
+        'top_categories': top_categories,
+    })
+
+
+# Public sharing: open to everyone, and only for bookmarks their owners made public.
+
+
+def public_bookmarks():
+    """Every public bookmark of every user, with the owner's name in the same query."""
+    return Bookmark.objects.public().select_related('owner')
+
+
+@login_not_required
+@allow_methods('GET')
+def public_list(request):
+    form = PublicFilterForm(request.GET)
+    if not form.is_valid():
+        return form_errors(form)
+    filters = form.cleaned_data
+
+    bookmarks = public_bookmarks()
+    if filters['q']:
+        bookmarks = bookmarks.search(filters['q'])
+    bookmarks = bookmarks.order_by(*PUBLIC_ORDERS[filters['sort']])
+    return JsonResponse(paginate(request, bookmarks, public_bookmark_to_dict, filters['page_size']))
+
+
+@login_not_required
+@allow_methods('GET')
+def public_detail(request, pk):
+    # A private bookmark gives the same 404 as one that doesn't exist.
+    bookmark = public_bookmarks().filter(pk=pk).first()
+    if bookmark is None:
+        return json_error('Bookmark not found.', 404)
+    return JsonResponse(public_bookmark_to_dict(bookmark))

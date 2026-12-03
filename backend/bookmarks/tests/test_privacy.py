@@ -22,13 +22,16 @@ OPEN_ENDPOINTS = {
     'accounts:register',
     'accounts:login',
     'accounts:refresh',
+    'bookmarks:public_list',
+    'bookmarks:public_detail',
 }
 
-# Private lists. They must only ever show your own data.
+# Private lists and summaries. They must only ever show your own data.
 LIST_ENDPOINTS = [
     'bookmarks:bookmark_list',
     'bookmarks:category_list',
     'bookmarks:tag_list',
+    'bookmarks:dashboard',
 ]
 
 # Private endpoints for one thing: (method, URL name, which kind of Ali's things to try).
@@ -56,6 +59,7 @@ CHANGE_DATA = {
         'title': 'Changed by Sara',
         'url': 'https://example.com/sara',
         'tags': ['changed-by-sara'],
+        'is_public': True,
     },
     'category': {'name': 'Renamed by Sara'},
     'tag': {'name': 'renamed-by-sara'},
@@ -234,6 +238,42 @@ class PrivacyTests(ApiTestCase):
         # Sara gets a separate new tag with the same name. Ali's things stay the same.
         self.assertTrue(Tag.objects.owned_by(self.sara).filter(name=self.alis_tag.name).exists())
         self.assertEqual(self.alis_data(), before)
+
+    def test_saras_dashboard_counts_only_saras_things(self):
+        make_bookmark(self.sara, title='Sara own bookmark')
+        self.log_in_as(self.sara)
+
+        totals = self.get(reverse('bookmarks:dashboard')).json()['totals']
+
+        self.assertEqual(totals['bookmarks'], 1)
+        self.assertEqual(totals['categories'], 0)
+        self.assertEqual(totals['tags'], 0)
+
+    def test_public_pages_never_show_a_private_bookmark(self):
+        bookmark = self.alis_things['bookmark']
+
+        public_list = self.get(reverse('bookmarks:public_list'))
+        public_detail = self.get(reverse('bookmarks:public_detail', args=[bookmark.pk]))
+
+        self.assertNotIn(SECRET, public_list.content.decode())
+        self.assertEqual(public_detail.status_code, 404)
+
+    def test_a_public_bookmark_shows_only_the_allowed_fields(self):
+        self.ali.email = 'ali-private@example.com'
+        self.ali.save()
+        bookmark = self.alis_things['bookmark']
+        bookmark.is_public = True
+        bookmark.save()
+
+        response = self.get(reverse('bookmarks:public_detail', args=[bookmark.pk]))
+        text = response.content.decode()
+
+        expected = {'id', 'title', 'url', 'domain', 'notes', 'owner', 'shared_at'}
+        self.assertEqual(set(response.json()), expected)
+        # SRS FR-13: the email, the category, and the tags stay private.
+        self.assertNotIn('ali-private@example.com', text)
+        self.assertNotIn(self.alis_category.name, text)
+        self.assertNotIn(self.alis_tag.name, text)
 
     def test_a_foreign_category_id_is_refused_on_create_and_edit(self):
         saras_bookmark = make_bookmark(self.sara)

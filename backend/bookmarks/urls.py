@@ -14,4 +14,8 @@ urlpatterns = [
     path('tags/', views.tag_list, name='tag_list'),
     path('tags/<int:pk>/', views.tag_detail, name='tag_detail'),
     path('tags/unused/', views.unused_tags, name='unused_tags'),
+    path('dashboard/', views.dashboard, name='dashboard'),
+    # Open to everyone: only bookmarks their owners made public.
+    path('public/bookmarks/', views.public_list, name='public_list'),
+    path('public/bookmarks/<int:pk>/', views.public_detail, name='public_detail'),
 ]
