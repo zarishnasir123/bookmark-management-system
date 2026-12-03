@@ -1,7 +1,5 @@
 from unittest.mock import patch
 
-from django.db import connection
-from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from bookmarks.forms import CategoryForm
@@ -263,12 +261,6 @@ class LabelQueryTests(ApiTestCase):
         self.ali = make_user('ali')
         self.log_in_as(self.ali)
 
-    def count_queries(self, url):
-        with CaptureQueriesContext(connection) as queries:
-            response = self.get(url)
-        self.assertEqual(response.status_code, 200)
-        return len(queries)
-
     def test_the_category_list_needs_the_same_queries_for_1_or_5(self):
         make_category(self.ali, 'Category 0')
         with_one = self.count_queries(category_list_url())
@@ -324,3 +316,113 @@ class SameMomentTests(ApiTestCase):
         self.assertEqual(response.status_code, 400)
         python.refresh_from_db()
         self.assertEqual(python.name, 'Python')
+
+
+class LabelFilterTests(ApiTestCase):
+    def setUp(self):
+        super().setUp()
+        self.ali = make_user('ali')
+        self.log_in_as(self.ali)
+        django = make_category(self.ali, 'Django')
+        frontend = make_category(self.ali, 'Frontend')
+        reference = make_tag(self.ali, 'reference')
+        beginner = make_tag(self.ali, 'beginner')
+        make_tag(self.ali, 'unused')
+
+        make_bookmark(self.ali, category=django).tags.add(reference, beginner)
+        make_bookmark(self.ali, category=frontend).tags.add(reference)
+        make_bookmark(self.ali, category=frontend)
+        # No category: it adds nothing to "used_in".
+        make_bookmark(self.ali).tags.add(reference)
+
+    def test_search_tags_by_name(self):
+        response = self.get(tag_list_url() + '?q=REF')
+
+        self.assertEqual(names(response), ['reference'])
+
+    def test_most_used_first(self):
+        response = self.get(tag_list_url() + '?sort=most_used')
+
+        self.assertEqual(names(response), ['reference', 'beginner', 'unused'])
+
+    def test_newest_first(self):
+        response = self.get(tag_list_url() + '?sort=newest')
+
+        self.assertEqual(names(response), ['unused', 'beginner', 'reference'])
+
+    def test_only_unused(self):
+        everything = ['beginner', 'reference', 'unused']
+        expected = {'1': ['unused'], 'true': ['unused'], '0': everything, 'false': everything}
+
+        for value in expected:
+            with self.subTest(unused=value):
+                response = self.get(tag_list_url() + f'?unused={value}')
+
+                self.assertEqual(names(response), expected[value])
+
+    def test_used_in_shows_the_categories_of_each_tags_bookmarks(self):
+        used_in = {}
+        for item in self.get(tag_list_url()).json()['results']:
+            used_in[item['name']] = item['used_in']
+
+        expected = {'beginner': ['Django'], 'reference': ['Django', 'Frontend'], 'unused': []}
+        self.assertEqual(used_in, expected)
+
+    def test_categories_get_the_same_filters(self):
+        most_used = self.get(category_list_url() + '?sort=most_used')
+        found = self.get(category_list_url() + '?q=front')
+
+        self.assertEqual(names(most_used), ['Frontend', 'Django'])
+        self.assertEqual(names(found), ['Frontend'])
+
+    def test_page_size(self):
+        data = self.get(tag_list_url() + '?page_size=2').json()
+
+        self.assertEqual(len(data['results']), 2)
+        self.assertEqual(data['pages'], 2)
+
+    def test_bad_values_are_refused(self):
+        for query in ['?sort=random', '?page_size=0', '?page_size=51', '?q=' + 'x' * 101]:
+            with self.subTest(query=query):
+                self.assertEqual(self.get(tag_list_url() + query).status_code, 400)
+
+    def test_used_in_needs_one_query_for_the_whole_page(self):
+        with_three = self.count_queries(tag_list_url())
+
+        for number in range(5):
+            tag = make_tag(self.ali, f'more-{number}')
+            category = make_category(self.ali, f'Category {number}')
+            make_bookmark(self.ali, category=category).tags.add(tag)
+        with_eight = self.count_queries(tag_list_url())
+
+        self.assertEqual(with_three, with_eight)
+
+
+class DeleteUnusedTagsTests(ApiTestCase):
+    def setUp(self):
+        super().setUp()
+        self.ali = make_user('ali')
+        self.log_in_as(self.ali)
+
+    def unused_url(self):
+        return reverse('bookmarks:unused_tags')
+
+    def test_only_unused_tags_are_deleted(self):
+        used = make_tag(self.ali, 'used')
+        make_bookmark(self.ali).tags.add(used)
+        make_tag(self.ali, 'old-1')
+        make_tag(self.ali, 'old-2')
+
+        response = self.delete(self.unused_url())
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {'deleted': 2})
+        self.assertEqual(names(self.get(tag_list_url())), ['used'])
+
+    def test_nothing_to_delete(self):
+        response = self.delete(self.unused_url())
+
+        self.assertEqual(response.json(), {'deleted': 0})
+
+    def test_only_delete_is_allowed(self):
+        self.assertEqual(self.get(self.unused_url()).status_code, 405)

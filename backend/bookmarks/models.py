@@ -12,12 +12,15 @@ from .querysets import BookmarkQuerySet, OwnedQuerySet
 
 CATEGORY_COLORS = ['#3d8466', '#5b7fa6', '#8e6bb0', '#c28a4b', '#3f8f8f', '#b0607a']
 
+# The longest name a category or tag can have.
+LABEL_NAME_LENGTH = 50
+
 
 class OwnedLabel(models.Model):
     """A name that belongs to one user. Category and Tag are built on it."""
 
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
-    name = models.CharField(max_length=50)
+    name = models.CharField(max_length=LABEL_NAME_LENGTH)
     created_at = models.DateTimeField(auto_now_add=True)
 
     objects = OwnedQuerySet.as_manager()

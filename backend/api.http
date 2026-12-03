@@ -51,7 +51,7 @@ Content-Type: application/json
 
 #################### 3. Bookmarks ####################
 
-### Save a bookmark (the requests below use its id)
+### Save a bookmark with tags (the requests below use its id)
 # @name created
 POST {{base}}/bookmarks/
 Authorization: Bearer {{login.response.body.$.access}}
@@ -60,7 +60,8 @@ Content-Type: application/json
 {
   "title": "Django Login Tutorial",
   "url": "https://docs.djangoproject.com/en/6.1/topics/auth/",
-  "notes": "This explains Django login."
+  "notes": "This explains Django login.",
+  "tags": ["authentication", "Reference", " beginner "]
 }
 
 ### Save the same link again (the answer says "already_saved": true)
@@ -113,7 +114,25 @@ Content-Type: application/json
   "title": "Django Login and Logout Tutorial"
 }
 
-### Replace everything (PUT: notes and category become empty)
+### Change only the tags ("beginner" and "Reference" come off; the tags themselves stay)
+PATCH {{base}}/bookmarks/{{created.response.body.$.id}}/
+Authorization: Bearer {{login.response.body.$.access}}
+Content-Type: application/json
+
+{
+  "tags": ["authentication", "django"]
+}
+
+### Tags must be a list (answers 400)
+PATCH {{base}}/bookmarks/{{created.response.body.$.id}}/
+Authorization: Bearer {{login.response.body.$.access}}
+Content-Type: application/json
+
+{
+  "tags": "django, login"
+}
+
+### Replace everything (PUT: notes, category, and tags become empty)
 PUT {{base}}/bookmarks/{{created.response.body.$.id}}/
 Authorization: Bearer {{login.response.body.$.access}}
 Content-Type: application/json
@@ -176,10 +195,10 @@ Authorization: Bearer {{login.response.body.$.access}}
 Content-Type: application/json
 
 {
-  "name": "beginner"
+  "name": "video"
 }
 
-### My tags
+### My tags (each with bookmark_count and used_in)
 GET {{base}}/tags/
 Authorization: Bearer {{login.response.body.$.access}}
 
@@ -189,7 +208,7 @@ Authorization: Bearer {{login.response.body.$.access}}
 Content-Type: application/json
 
 {
-  "name": "for-beginners"
+  "name": "videos"
 }
 
 ### PUT is not used for categories and tags (answers 405)
@@ -232,7 +251,71 @@ GET {{base}}/bookmarks/{{oldbookmark.response.body.$.id}}/
 Authorization: Bearer {{login.response.body.$.access}}
 
 
-#################### 5. Privacy check with a second user ####################
+#################### 5. Search, filters, and sorting ####################
+
+### Save a bookmark to search for ("login" is only in its notes)
+POST {{base}}/bookmarks/
+Authorization: Bearer {{login.response.body.$.access}}
+Content-Type: application/json
+
+{
+  "title": "Auth reference",
+  "url": "https://docs.djangoproject.com/en/6.1/ref/contrib/auth/",
+  "notes": "This explains Django login.",
+  "category": {{category.response.body.$.id}},
+  "tags": ["django", "beginner"]
+}
+
+### SRS Test 1: search "login" (finds "Auth reference" by its notes)
+GET {{base}}/bookmarks/?q=login
+Authorization: Bearer {{login.response.body.$.access}}
+
+### Two words: both must be found
+GET {{base}}/bookmarks/?q=django+login
+Authorization: Bearer {{login.response.body.$.access}}
+
+### Only one category (the one from section 4)
+GET {{base}}/bookmarks/?category={{category.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.access}}
+
+### Only one tag (its name, in any case)
+GET {{base}}/bookmarks/?tag=BEGINNER
+Authorization: Bearer {{login.response.body.$.access}}
+
+### Everything together: search, category, tag, title A to Z, 2 per page
+GET {{base}}/bookmarks/?q=django&category={{category.response.body.$.id}}&tag=django&sort=title&page_size=2
+Authorization: Bearer {{login.response.body.$.access}}
+
+### Oldest first (favorites still come first)
+GET {{base}}/bookmarks/?sort=oldest
+Authorization: Bearer {{login.response.body.$.access}}
+
+### A wrong sort (answers 400)
+GET {{base}}/bookmarks/?sort=random
+Authorization: Bearer {{login.response.body.$.access}}
+
+### An unknown category id (answers 400)
+GET {{base}}/bookmarks/?category=999999
+Authorization: Bearer {{login.response.body.$.access}}
+
+### Tags: most used first
+GET {{base}}/tags/?sort=most_used
+Authorization: Bearer {{login.response.body.$.access}}
+
+### Tags: search by name
+GET {{base}}/tags/?q=dja
+Authorization: Bearer {{login.response.body.$.access}}
+
+### Only unused tags (on no bookmark)
+GET {{base}}/tags/?unused=1
+Authorization: Bearer {{login.response.body.$.access}}
+
+### Categories: most used first
+GET {{base}}/categories/?sort=most_used
+Authorization: Bearer {{login.response.body.$.access}}
+
+
+#################### 6. Privacy check with a second user ####################
 
 ### Register a second user
 POST {{base}}/auth/register/
@@ -275,6 +358,22 @@ Content-Type: application/json
   "name": "hacked"
 }
 
+### The second user filters by the first user's category (answers 400)
+GET {{base}}/bookmarks/?category={{category.response.body.$.id}}
+Authorization: Bearer {{login2.response.body.$.access}}
+
+### The second user filters by the first user's tag name (empty list)
+GET {{base}}/bookmarks/?tag=django
+Authorization: Bearer {{login2.response.body.$.access}}
+
+### The second user deletes unused tags (answers {"deleted": 0}; the first user's tags are safe)
+DELETE {{base}}/tags/unused/
+Authorization: Bearer {{login2.response.body.$.access}}
+
+### The first user's unused tags are still there
+GET {{base}}/tags/?unused=1
+Authorization: Bearer {{login.response.body.$.access}}
+
 ### The second user makes their own "Django" (answers 201: names only need to differ for one user)
 POST {{base}}/categories/
 Authorization: Bearer {{login2.response.body.$.access}}
@@ -285,7 +384,7 @@ Content-Type: application/json
 }
 
 
-#################### 6. Delete ####################
+#################### 7. Delete ####################
 
 ### Delete the bookmark (answers 204)
 DELETE {{base}}/bookmarks/{{created.response.body.$.id}}/
@@ -303,8 +402,16 @@ Authorization: Bearer {{login.response.body.$.access}}
 DELETE {{base}}/categories/{{category.response.body.$.id}}/
 Authorization: Bearer {{login.response.body.$.access}}
 
+### Delete all my unused tags at once (answers {"deleted": N})
+DELETE {{base}}/tags/unused/
+Authorization: Bearer {{login.response.body.$.access}}
 
-#################### 7. Tokens and logout ####################
+### Now every tag in the list is on a bookmark
+GET {{base}}/tags/
+Authorization: Bearer {{login.response.body.$.access}}
+
+
+#################### 8. Tokens and logout ####################
 
 ### Get new tokens (the old refresh token then stops working)
 POST {{base}}/auth/refresh/

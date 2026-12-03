@@ -13,4 +13,5 @@ urlpatterns = [
     path('categories/<int:pk>/', views.category_detail, name='category_detail'),
     path('tags/', views.tag_list, name='tag_list'),
     path('tags/<int:pk>/', views.tag_detail, name='tag_detail'),
+    path('tags/unused/', views.unused_tags, name='unused_tags'),
 ]

@@ -25,6 +25,15 @@ def tag_info(tag):
     return {'id': tag.pk, 'name': tag.name, 'bookmark_count': tag.bookmark_count}
 
 
+def tag_names(bookmark):
+    """The bookmark's tag names, A to Z in any case."""
+    names = []
+    # .all() uses the tags from prefetch_related(). An order_by() would run a new query.
+    for tag in bookmark.tags.all():
+        names.append(tag.name)
+    return sorted(names, key=str.lower)
+
+
 def bookmark_to_dict(bookmark):
     return {
         'id': bookmark.pk,
@@ -33,6 +42,7 @@ def bookmark_to_dict(bookmark):
         'domain': bookmark.domain,
         'notes': bookmark.notes,
         'category': category_to_dict(bookmark.category),
+        'tags': tag_names(bookmark),
         'is_favorite': bookmark.is_favorite,
         'is_public': bookmark.is_public,
         'shared_at': to_iso(bookmark.shared_at),

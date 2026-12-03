@@ -5,6 +5,10 @@ from django.core.paginator import Paginator
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 
+# Items per page: 10 unless the request asks for another page_size (at most 50).
+PAGE_SIZE = 10
+MAX_PAGE_SIZE = 50
+
 
 def json_error(message, status, details=None):
     data = {'error': message}
@@ -43,7 +47,7 @@ def page_link(request, number):
     return request.build_absolute_uri('?' + params.urlencode())
 
 
-def paginate(request, items, to_dict, page_size=10):
+def paginate(request, items, to_dict, page_size=PAGE_SIZE):
     """Split items into pages and return one page, ready for JSON."""
     paginator = Paginator(items, page_size)
     # get_page() never fails: a bad number gives page 1, a too-big number the last page.

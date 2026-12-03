@@ -3,9 +3,12 @@
 Every new private endpoint must be added to the tables below.
 The EndpointListTests at the bottom fail if one is forgotten.
 """
+from urllib.parse import urlencode
+
 from django.test import SimpleTestCase
 from django.urls import URLResolver, get_resolver, reverse
 
+from bookmarks.models import Bookmark, Category, Tag
 from core.testing import ApiTestCase
 
 from .helpers import make_bookmark, make_category, make_tag, make_user
@@ -42,9 +45,18 @@ OBJECT_REQUESTS = [
     ('DELETE', 'bookmarks:tag_detail', 'tag'),
 ]
 
+# Private endpoints that change many of your things at once: (method, URL name).
+BULK_REQUESTS = [
+    ('DELETE', 'bookmarks:unused_tags'),
+]
+
 # The data sent when Sara tries to change one of Ali's things.
 CHANGE_DATA = {
-    'bookmark': {'title': 'Changed by Sara', 'url': 'https://example.com/sara'},
+    'bookmark': {
+        'title': 'Changed by Sara',
+        'url': 'https://example.com/sara',
+        'tags': ['changed-by-sara'],
+    },
     'category': {'name': 'Renamed by Sara'},
     'tag': {'name': 'renamed-by-sara'},
 }
@@ -76,6 +88,8 @@ class PrivacyTests(ApiTestCase):
         self.sara = make_user('sara')
         self.made = 0
         self.alis_category = make_category(self.ali, f'{SECRET} category')
+        self.alis_tag = make_tag(self.ali, f'{SECRET} tag')
+        # Ali's 'tag' thing is on no bookmark, so it also tests "delete unused tags".
         self.alis_things = {
             'bookmark': self.make_alis_thing('bookmark'),
             'category': self.make_alis_thing('category'),
@@ -86,12 +100,14 @@ class PrivacyTests(ApiTestCase):
         # A number in each name, because one user can't have the same name twice.
         self.made += 1
         if kind == 'bookmark':
-            return make_bookmark(
+            bookmark = make_bookmark(
                 self.ali,
                 title=f'{SECRET} bookmark',
                 notes=f'{SECRET} notes',
                 category=self.alis_category,
             )
+            bookmark.tags.add(self.alis_tag)
+            return bookmark
         if kind == 'category':
             return make_category(self.ali, f'{SECRET} category {self.made}')
         if kind == 'tag':
@@ -112,9 +128,16 @@ class PrivacyTests(ApiTestCase):
             return self.patch(url, data)
         raise ValueError(f'Unknown method: {method}')
 
-    def database_copy(self, thing):
-        """The thing exactly as it is in the database right now, as a dict."""
-        return type(thing).objects.filter(pk=thing.pk).values().first()
+    def alis_data(self):
+        """Everything Ali owns, exactly as it is in the database right now."""
+        links = Bookmark.tags.through.objects.filter(bookmark__owner=self.ali).order_by('id')
+        return {
+            'bookmarks': list(Bookmark.objects.owned_by(self.ali).values()),
+            'categories': list(Category.objects.owned_by(self.ali).values()),
+            'tags': list(Tag.objects.owned_by(self.ali).values()),
+            # Which of Ali's bookmarks have which tags.
+            'links': list(links.values()),
+        }
 
     def test_guests_get_401_on_every_private_endpoint(self):
         for method, url_name, kind in OBJECT_REQUESTS:
@@ -127,21 +150,35 @@ class PrivacyTests(ApiTestCase):
             with self.subTest(endpoint=url_name):
                 self.assertEqual(self.get(reverse(url_name)).status_code, 401)
 
+        for method, url_name in BULK_REQUESTS:
+            with self.subTest(method=method, endpoint=url_name):
+                self.assertEqual(self.send(method, reverse(url_name), {}).status_code, 401)
+
     def test_sara_gets_404_and_alis_things_do_not_change(self):
         self.log_in_as(self.sara)
+        before = self.alis_data()
 
         for method, url_name, kind in OBJECT_REQUESTS:
             with self.subTest(method=method, endpoint=url_name):
-                thing = self.alis_things[kind]
-                before = self.database_copy(thing)
-
-                response = self.send(method, self.url_for(url_name, thing), CHANGE_DATA[kind])
+                url = self.url_for(url_name, self.alis_things[kind])
+                response = self.send(method, url, CHANGE_DATA[kind])
 
                 self.assertEqual(response.status_code, 404)
-                self.assertEqual(self.database_copy(thing), before)
+                self.assertEqual(self.alis_data(), before)
+
+    def test_saras_bulk_requests_never_change_alis_things(self):
+        self.log_in_as(self.sara)
+        before = self.alis_data()
+
+        for method, url_name in BULK_REQUESTS:
+            with self.subTest(method=method, endpoint=url_name):
+                response = self.send(method, reverse(url_name), {})
+
+                self.assertLess(response.status_code, 400)
+                self.assertEqual(self.alis_data(), before)
 
     def test_the_owner_can_use_the_same_endpoints(self):
-        # Proves the table is right: Sara's 404 is not just a wrong address.
+        # Proves the tables are right: Sara's 404 is not just a wrong address.
         self.log_in_as(self.ali)
 
         for method, url_name, kind in OBJECT_REQUESTS:
@@ -149,6 +186,10 @@ class PrivacyTests(ApiTestCase):
                 thing = self.make_alis_thing(kind)
                 response = self.send(method, self.url_for(url_name, thing), CHANGE_DATA[kind])
                 self.assertLess(response.status_code, 400)
+
+        for method, url_name in BULK_REQUESTS:
+            with self.subTest(method=method, endpoint=url_name):
+                self.assertLess(self.send(method, reverse(url_name), {}).status_code, 400)
 
     def test_lists_never_show_alis_data_to_sara(self):
         self.log_in_as(self.sara)
@@ -167,6 +208,32 @@ class PrivacyTests(ApiTestCase):
 
         self.assertEqual(response.json()['count'], 1)
         self.assertIn('Sara own bookmark', response.content.decode())
+
+    def test_filters_never_show_alis_bookmarks(self):
+        self.log_in_as(self.sara)
+        url = reverse('bookmarks:bookmark_list') + '?'
+
+        by_category = self.get(url + urlencode({'category': self.alis_category.pk}))
+        by_tag = self.get(url + urlencode({'tag': self.alis_tag.name}))
+        by_search = self.get(url + urlencode({'q': SECRET}))
+
+        self.assertEqual(by_category.status_code, 400)
+        self.assertEqual(by_tag.json()['count'], 0)
+        self.assertEqual(by_search.json()['count'], 0)
+
+    def test_tag_names_never_reach_another_users_tags(self):
+        self.log_in_as(self.sara)
+        before = self.alis_data()
+
+        response = self.post(
+            reverse('bookmarks:bookmark_list'),
+            {'title': 'Sara bookmark', 'url': 'https://example.com/', 'tags': [self.alis_tag.name]},
+        )
+
+        self.assertEqual(response.status_code, 201)
+        # Sara gets a separate new tag with the same name. Ali's things stay the same.
+        self.assertTrue(Tag.objects.owned_by(self.sara).filter(name=self.alis_tag.name).exists())
+        self.assertEqual(self.alis_data(), before)
 
     def test_a_foreign_category_id_is_refused_on_create_and_edit(self):
         saras_bookmark = make_bookmark(self.sara)
@@ -221,6 +288,8 @@ class EndpointListTests(SimpleTestCase):
     def test_every_private_bookmarks_endpoint_is_in_the_privacy_tables(self):
         checked = set(LIST_ENDPOINTS)
         for method, url_name, kind in OBJECT_REQUESTS:
+            checked.add(url_name)
+        for method, url_name in BULK_REQUESTS:
             checked.add(url_name)
 
         for name, view in api_url_patterns():

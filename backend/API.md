@@ -125,6 +125,7 @@ A bookmark looks like this:
   "domain": "docs.djangoproject.com",
   "notes": "This explains Django login.",
   "category": {"id": 3, "name": "Django", "color": "#3d8466"},
+  "tags": ["authentication", "reference"],
   "is_favorite": false,
   "is_public": false,
   "shared_at": null,
@@ -133,25 +134,45 @@ A bookmark looks like this:
 }
 ```
 
-**`GET /api/bookmarks/`** lists your bookmarks: favorites first, then the newest, 10 per page. Add `?page=2` for the next page.
+**`GET /api/bookmarks/`** lists your bookmarks: favorites first, then the newest, 10 per page.
 
 ```json
 {"count": 11, "page": 1, "pages": 2, "next": "http://127.0.0.1:8000/api/bookmarks/?page=2", "previous": null, "results": ["...10 bookmarks..."]}
 ```
 
-**`POST /api/bookmarks/`** saves a new bookmark. `title` and `url` are required. `notes`, `category` (the id of one of your categories), and `is_favorite` are optional. The URL must start with `http://` or `https://`.
+You can add these to the address, alone or together, like `/api/bookmarks/?q=django+login&tag=video&sort=title`:
+
+| Value | What it does | A wrong value |
+|---|---|---|
+| `q` | Searches the title, the URL, and the notes, in any case. Every word must be found | Over 100 characters answers `400` |
+| `category` | Only bookmarks in this category (its id) | Someone else's or an unknown id answers `400` |
+| `tag` | Only bookmarks with this tag (its name, in any case) | An unknown name gives an empty list |
+| `sort` | `newest` (the default), `oldest`, or `title` (A to Z). Favorites always come first | Anything else answers `400` |
+| `page_size` | How many per page, from 1 to 50. The default is 10 | `0`, `51`, or `abc` answers `400` |
+| `page` | Which page | A wrong number gives page 1 |
+
+The `next` and `previous` links keep all your values, so the next page has the same filters.
+
+**`POST /api/bookmarks/`** saves a new bookmark. `title` and `url` are required. `notes`, `category` (the id of one of your categories), `tags`, and `is_favorite` are optional. The URL must start with `http://` or `https://`.
 
 ```json
-{"title": "Django Login Tutorial", "url": "https://docs.djangoproject.com/en/6.1/topics/auth/", "notes": "This explains Django login."}
+{"title": "Django Login Tutorial", "url": "https://docs.djangoproject.com/en/6.1/topics/auth/", "notes": "This explains Django login.", "tags": ["authentication", "Reference"]}
 ```
 
 Answer `201`: the new bookmark plus `"already_saved"`. It is `true` when you had already saved the same link before. The bookmark is still saved.
 
+Tag rules:
+
+- `tags` is a list of names. Spaces at the start and end are removed, and empty names and repeated names (in any case) are left out.
+- At most 10 tags, each with at most 50 characters. A string like `"django, login"` answers `400`.
+- A name you already have is reused in any case: `"REFERENCE"` adds your tag "reference". A new name makes a new tag.
+- The bookmark and its tags are saved together. If something is wrong, nothing is saved.
+
 **`GET /api/bookmarks/<id>/`** shows one bookmark.
 
-**`PUT /api/bookmarks/<id>/`** replaces the whole bookmark. Fields you leave out become empty, so send at least `title` and `url`.
+**`PUT /api/bookmarks/<id>/`** replaces the whole bookmark. Fields you leave out become empty, and `tags` becomes `[]`, so send at least `title` and `url`.
 
-**`PATCH /api/bookmarks/<id>/`** changes only the fields you send, for example `{"is_favorite": true}`.
+**`PATCH /api/bookmarks/<id>/`** changes only the fields you send, for example `{"is_favorite": true}`. Leave out `tags` to keep them, send `"tags": ["django"]` to replace them, or send `"tags": []` to take them all off. Taking a tag off a bookmark never deletes the tag itself.
 
 **`DELETE /api/bookmarks/<id>/`** deletes it. Answer `204` with no body.
 
@@ -173,7 +194,7 @@ A tag looks the same, without `color`:
 
 | Request | What it does |
 |---|---|
-| `GET /api/categories/` | Your categories, A to Z, 10 per page. `?page=2` works like it does for bookmarks |
+| `GET /api/categories/` | Your categories, A to Z, 10 per page. See "Lists of categories and tags" below |
 | `POST /api/categories/` | Makes a category from `{"name": "Django"}`. Answer `201` |
 | `GET /api/categories/<id>/` | One category |
 | `PATCH /api/categories/<id>/` | Renames it, for example `{"name": "Python"}` |
@@ -187,3 +208,30 @@ Name rules:
 - Your names must differ in more than capital letters. If you have "Django", then "django" answers `400` with `{"name": ["You already have one with this name."]}`. Another user can still have their own "Django".
 - A rename may change only the capital letters, like "django" to "Django".
 - There is no `PUT`, because the name is the only field. `PUT` answers `405`.
+
+#### Lists of categories and tags
+
+Both lists take these values, like `/api/tags/?q=auth&sort=most_used`:
+
+| Value | What it does |
+|---|---|
+| `q` | Searches the names, in any case |
+| `sort` | `name` (A to Z, the default), `most_used` (most bookmarks first), or `newest` |
+| `unused` | `1` or `true` shows only the ones with no bookmarks. `0` or `false` shows all |
+| `page_size`, `page` | The same as for bookmarks |
+
+A wrong `sort`, `page_size`, or a `q` over 100 characters answers `400`.
+
+In the tags list, each tag also has `used_in`: the categories of the bookmarks that have this tag, A to Z.
+
+```json
+{"id": 7, "name": "reference", "bookmark_count": 5, "used_in": ["Django", "Frontend"]}
+```
+
+#### Delete unused tags
+
+**`DELETE /api/tags/unused/`** deletes all your tags that are on no bookmark, in one request. It never touches another user's tags.
+
+```json
+{"deleted": 3}
+```

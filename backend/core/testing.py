@@ -1,5 +1,7 @@
 from django.core.cache import cache
+from django.db import connection
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 
 from accounts.tokens import make_tokens
 
@@ -42,3 +44,10 @@ class ApiTestCase(TestCase):
 
     def delete(self, url):
         return self.client.delete(url, headers=self.auth_header())
+
+    def count_queries(self, url):
+        """How many database queries one GET request needs."""
+        with CaptureQueriesContext(connection) as queries:
+            response = self.get(url)
+        self.assertEqual(response.status_code, 200)
+        return len(queries)

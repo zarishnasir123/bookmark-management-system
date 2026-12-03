@@ -5,9 +5,17 @@ from django.http import HttpResponse, JsonResponse
 
 from core.api import allow_methods, bad_json, form_errors, json_error, paginate, read_json
 
-from .forms import DUPLICATE_NAME, BookmarkForm, CategoryForm, TagForm
+from .forms import (
+    DUPLICATE_NAME,
+    BookmarkFilterForm,
+    BookmarkForm,
+    CategoryForm,
+    LabelFilterForm,
+    TagForm,
+)
 from .models import Bookmark, Category, Tag
-from .serializers import bookmark_to_dict, category_info, tag_info
+from .querysets import LABEL_ORDERS
+from .serializers import bookmark_to_dict, category_info, tag_info, tag_names
 
 
 def find_same_link(user, url):
@@ -16,16 +24,49 @@ def find_same_link(user, url):
     return Bookmark.objects.owned_by(user).filter(url__in=[without_slash, without_slash + '/'])
 
 
+def find_or_make_tags(user, names):
+    """This user's tags with these names, in any case. Missing ones are made."""
+    tags = []
+    for name in names:
+        # Finds "Django" when "django" is sent, and makes a new tag only when none is found.
+        # The _ is "was it made just now?", which we don't need.
+        tag, _ = Tag.objects.get_or_create(owner=user, name__iexact=name, defaults={'name': name})
+        tags.append(tag)
+    return tags
+
+
+def save_bookmark(form, user):
+    """Save the bookmark and its tags together: all or nothing."""
+    with transaction.atomic():
+        bookmark = form.save(commit=False)
+        bookmark.owner = user
+        bookmark.save()
+        # set() adds the new tags and takes off the ones missing from the list.
+        bookmark.tags.set(find_or_make_tags(user, form.cleaned_data['tags']))
+    return bookmark
+
+
+def filtered_bookmarks(user, filters):
+    """This user's bookmarks, with the search, filters, and sort from the address."""
+    bookmarks = Bookmark.objects.owned_by(user).with_relations()
+    if filters['q']:
+        bookmarks = bookmarks.search(filters['q'])
+    if filters['category']:
+        bookmarks = bookmarks.filter(category=filters['category'])
+    if filters['tag']:
+        bookmarks = bookmarks.filter(tags__name__iexact=filters['tag'])
+    return bookmarks.sorted_by(filters['sort'])
+
+
 @allow_methods('GET', 'POST')
 def bookmark_list(request):
     if request.method == 'GET':
-        # Favorites first, then the newest.
-        bookmarks = (
-            Bookmark.objects.owned_by(request.user)
-            .select_related('category')
-            .order_by('-is_favorite', '-created_at', '-id')
-        )
-        return JsonResponse(paginate(request, bookmarks, bookmark_to_dict))
+        form = BookmarkFilterForm(request.GET, user=request.user)
+        if not form.is_valid():
+            return form_errors(form)
+        bookmarks = filtered_bookmarks(request.user, form.cleaned_data)
+        page_size = form.cleaned_data['page_size']
+        return JsonResponse(paginate(request, bookmarks, bookmark_to_dict, page_size))
 
     data = read_json(request)
     if data is None:
@@ -38,9 +79,7 @@ def bookmark_list(request):
     # Check before saving, or the new bookmark would find itself.
     already_saved = find_same_link(request.user, form.cleaned_data['url']).exists()
 
-    bookmark = form.save(commit=False)
-    bookmark.owner = request.user
-    bookmark.save()
+    bookmark = save_bookmark(form, request.user)
 
     answer = bookmark_to_dict(bookmark)
     answer['already_saved'] = already_saved
@@ -50,9 +89,7 @@ def bookmark_list(request):
 @allow_methods('GET', 'PUT', 'PATCH', 'DELETE')
 def bookmark_detail(request, pk):
     # Someone else's bookmark gives the same 404 as one that doesn't exist.
-    bookmark = (
-        Bookmark.objects.owned_by(request.user).select_related('category').filter(pk=pk).first()
-    )
+    bookmark = Bookmark.objects.owned_by(request.user).with_relations().filter(pk=pk).first()
     if bookmark is None:
         return json_error('Bookmark not found.', 404)
 
@@ -75,6 +112,7 @@ def bookmark_detail(request, pk):
             'notes': bookmark.notes,
             'category': bookmark.category_id,
             'is_favorite': bookmark.is_favorite,
+            'tags': tag_names(bookmark),
         }
         current.update(data)
         data = current
@@ -83,7 +121,7 @@ def bookmark_detail(request, pk):
     if not form.is_valid():
         return form_errors(form)
 
-    bookmark = form.save()
+    bookmark = save_bookmark(form, request.user)
     return JsonResponse(bookmark_to_dict(bookmark))
 
 
@@ -98,6 +136,28 @@ def labels_with_counts(model, user):
     return labels.order_by(Lower('name'))
 
 
+def add_used_in(tags, user):
+    """Add "used_in" to each tag: the categories of the bookmarks it is on."""
+    tag_ids = []
+    for tag in tags:
+        tag_ids.append(tag['id'])
+
+    # One query for the whole page: pairs like (tag id, "Django"), each pair once.
+    pairs = (
+        Bookmark.objects.owned_by(user)
+        .filter(tags__in=tag_ids, category__isnull=False)
+        .values_list('tags', 'category__name')
+        .distinct()
+    )
+
+    used_in = {}
+    for tag_id, category_name in pairs:
+        used_in.setdefault(tag_id, []).append(category_name)
+
+    for tag in tags:
+        tag['used_in'] = sorted(used_in.get(tag['id'], []), key=str.lower)
+
+
 def save_label(label):
     """Save a category or tag. Returns False if the database finds a duplicate name."""
     try:
@@ -110,10 +170,29 @@ def save_label(label):
     return True
 
 
+def list_labels(request, model, to_dict):
+    form = LabelFilterForm(request.GET)
+    if not form.is_valid():
+        return form_errors(form)
+    filters = form.cleaned_data
+
+    labels = labels_with_counts(model, request.user)
+    if filters['q']:
+        labels = labels.filter(name__icontains=filters['q'])
+    if filters['unused']:
+        labels = labels.filter(bookmark_count=0)
+    labels = labels.order_by(*LABEL_ORDERS[filters['sort']])
+
+    answer = paginate(request, labels, to_dict, filters['page_size'])
+    if model is Tag:
+        # The "used in" column of the Tags page.
+        add_used_in(answer['results'], request.user)
+    return JsonResponse(answer)
+
+
 def label_list(request, model, form_class, to_dict):
     if request.method == 'GET':
-        labels = labels_with_counts(model, request.user)
-        return JsonResponse(paginate(request, labels, to_dict))
+        return list_labels(request, model, to_dict)
 
     data = read_json(request)
     if data is None:
@@ -185,3 +264,13 @@ def tag_list(request):
 @allow_methods('GET', 'PATCH', 'DELETE')
 def tag_detail(request, pk):
     return label_detail(request, pk, Tag, TagForm, tag_info)
+
+
+@allow_methods('DELETE')
+def unused_tags(request):
+    """Delete all of this user's tags that are on no bookmark."""
+    # bookmarks=None: tags without a single bookmark.
+    unused = Tag.objects.owned_by(request.user).filter(bookmarks=None)
+    # Unused tags have no links to delete with them, so this is the number of tags.
+    deleted, _ = unused.delete()
+    return JsonResponse({'deleted': deleted})
