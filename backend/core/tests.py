@@ -29,7 +29,7 @@ class HealthTests(TestCase):
 
 class ErrorTests(TestCase):
     def test_unknown_address_answers_with_json_404(self):
-        response = self.client.get('/api/v1/does-not-exist/')
+        response = self.client.get('/api/does-not-exist/')
 
         self.assertEqual(response.status_code, 404)
         self.assertEqual(response.json(), {'error': 'Not found.'})

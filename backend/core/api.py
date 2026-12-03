@@ -12,6 +12,18 @@ def json_error(message, status, details=None):
     return JsonResponse(data, status=status)
 
 
+def form_errors(form):
+    """Send a form's errors back as JSON, like {"title": ["This field is required."]}."""
+    details = {}
+    for field, errors in form.errors.items():
+        details[field] = list(errors)
+    return json_error('Some fields are wrong.', 400, details)
+
+
+def bad_json():
+    return json_error('Send a JSON object in the request body.', 400)
+
+
 def read_json(request):
     """Return the request body as a dict, or None if it is not a JSON object."""
     try:

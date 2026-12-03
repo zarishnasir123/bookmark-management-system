@@ -1,7 +1,70 @@
 # Try the API from VS Code with the "REST Client" extension.
 # Start the server, then click "Send Request" above a request.
+# Access tokens last 5 minutes. If you get 401, send "Log in" again.
 
-@base = http://127.0.0.1:8000/api/v1
+@base = http://127.0.0.1:8000/api
 
 ### Health check
 GET {{base}}/health/
+
+### Register a test account
+POST {{base}}/auth/register/
+Content-Type: application/json
+
+{
+  "username": "testuser",
+  "email": "testuser@example.com",
+  "password1": "example-Pass-2026",
+  "password2": "example-Pass-2026"
+}
+
+### Log in (the requests below use the tokens from this answer)
+# @name login
+POST {{base}}/auth/login/
+Content-Type: application/json
+
+{
+  "username": "testuser",
+  "password": "example-Pass-2026"
+}
+
+### Who am I?
+GET {{base}}/auth/me/
+Authorization: Bearer {{login.response.body.$.access}}
+
+### Change my email
+PATCH {{base}}/auth/me/
+Authorization: Bearer {{login.response.body.$.access}}
+Content-Type: application/json
+
+{
+  "email": "new-address@example.com"
+}
+
+### Get new tokens (the old refresh token then stops working)
+POST {{base}}/auth/refresh/
+Content-Type: application/json
+
+{
+  "refresh": "{{login.response.body.$.refresh}}"
+}
+
+### Log out (both tokens stop working)
+POST {{base}}/auth/logout/
+Authorization: Bearer {{login.response.body.$.access}}
+Content-Type: application/json
+
+{
+  "refresh": "{{login.response.body.$.refresh}}"
+}
+
+### Change password (all older tokens stop working)
+POST {{base}}/auth/password/change/
+Authorization: Bearer {{login.response.body.$.access}}
+Content-Type: application/json
+
+{
+  "old_password": "example-Pass-2026",
+  "new_password1": "another-Pass-2026",
+  "new_password2": "another-Pass-2026"
+}
