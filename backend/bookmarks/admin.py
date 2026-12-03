@@ -30,8 +30,8 @@ class TagAdmin(OwnedLabelAdmin):
 
 @admin.register(Bookmark)
 class BookmarkAdmin(admin.ModelAdmin):
-    list_display = ['title', 'owner', 'category', 'is_public', 'created_at']
-    list_filter = ['is_public', 'created_at', 'owner']
+    list_display = ['title', 'owner', 'category', 'is_favorite', 'is_public', 'created_at']
+    list_filter = ['is_favorite', 'is_public', 'created_at', 'owner']
     search_fields = ['title', 'url', 'notes', 'owner__username']
     list_select_related = ['owner', 'category']
     autocomplete_fields = ['category', 'tags']

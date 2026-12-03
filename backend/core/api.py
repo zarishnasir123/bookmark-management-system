@@ -1,6 +1,7 @@
 import json
 from functools import wraps
 
+from django.core.paginator import Paginator
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 
@@ -33,6 +34,41 @@ def read_json(request):
     if not isinstance(data, dict):
         return None
     return data
+
+
+def page_link(request, number):
+    """The same address as this request, but for another page number."""
+    params = request.GET.copy()
+    params['page'] = number
+    return request.build_absolute_uri('?' + params.urlencode())
+
+
+def paginate(request, items, to_dict, page_size=10):
+    """Split items into pages and return one page, ready for JSON."""
+    paginator = Paginator(items, page_size)
+    # get_page() never fails: a bad number gives page 1, a too-big number the last page.
+    page = paginator.get_page(request.GET.get('page'))
+
+    results = []
+    for item in page:
+        results.append(to_dict(item))
+
+    next_link = None
+    if page.has_next():
+        next_link = page_link(request, page.next_page_number())
+
+    previous_link = None
+    if page.has_previous():
+        previous_link = page_link(request, page.previous_page_number())
+
+    return {
+        'count': paginator.count,
+        'page': page.number,
+        'pages': paginator.num_pages,
+        'next': next_link,
+        'previous': previous_link,
+        'results': results,
+    }
 
 
 def allow_methods(*methods):

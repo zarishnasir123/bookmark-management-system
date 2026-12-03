@@ -66,6 +66,7 @@ class Bookmark(models.Model):
         Category, on_delete=models.SET_NULL, null=True, blank=True, related_name='bookmarks'
     )
     tags = models.ManyToManyField(Tag, blank=True, related_name='bookmarks')
+    is_favorite = models.BooleanField('favorite', default=False)
     is_public = models.BooleanField('public', default=False)
     shared_at = models.DateTimeField(null=True, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)

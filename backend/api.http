@@ -1,11 +1,18 @@
 # Try the API from VS Code with the "REST Client" extension.
 # Start the server, then click "Send Request" above a request.
-# Access tokens last 5 minutes. If you get 401, send "Log in" again.
+# Send them from top to bottom. Access tokens last 5 minutes:
+# if you get 401, send "Log in" again.
 
 @base = http://127.0.0.1:8000/api
 
+
+#################### 1. Health ####################
+
 ### Health check
 GET {{base}}/health/
+
+
+#################### 2. Account ####################
 
 ### Register a test account
 POST {{base}}/auth/register/
@@ -41,6 +48,126 @@ Content-Type: application/json
   "email": "new-address@example.com"
 }
 
+
+#################### 3. Bookmarks ####################
+
+### Save a bookmark (the requests below use its id)
+# @name created
+POST {{base}}/bookmarks/
+Authorization: Bearer {{login.response.body.$.access}}
+Content-Type: application/json
+
+{
+  "title": "Django Login Tutorial",
+  "url": "https://docs.djangoproject.com/en/6.1/topics/auth/",
+  "notes": "This explains Django login."
+}
+
+### Save the same link again (the answer says "already_saved": true)
+POST {{base}}/bookmarks/
+Authorization: Bearer {{login.response.body.$.access}}
+Content-Type: application/json
+
+{
+  "title": "Same link again",
+  "url": "https://docs.djangoproject.com/en/6.1/topics/auth/"
+}
+
+### Try a dangerous link (answers 400)
+POST {{base}}/bookmarks/
+Authorization: Bearer {{login.response.body.$.access}}
+Content-Type: application/json
+
+{
+  "title": "Bad link",
+  "url": "javascript:alert(1)"
+}
+
+### My bookmarks (favorites first, then newest, 10 per page)
+GET {{base}}/bookmarks/
+Authorization: Bearer {{login.response.body.$.access}}
+
+### Page 2 of my bookmarks
+GET {{base}}/bookmarks/?page=2
+Authorization: Bearer {{login.response.body.$.access}}
+
+### One bookmark
+GET {{base}}/bookmarks/{{created.response.body.$.id}}/
+Authorization: Bearer {{login.response.body.$.access}}
+
+### Make it a favorite (PATCH changes only what you send)
+PATCH {{base}}/bookmarks/{{created.response.body.$.id}}/
+Authorization: Bearer {{login.response.body.$.access}}
+Content-Type: application/json
+
+{
+  "is_favorite": true
+}
+
+### Change its title
+PATCH {{base}}/bookmarks/{{created.response.body.$.id}}/
+Authorization: Bearer {{login.response.body.$.access}}
+Content-Type: application/json
+
+{
+  "title": "Django Login and Logout Tutorial"
+}
+
+### Replace everything (PUT: notes and category become empty)
+PUT {{base}}/bookmarks/{{created.response.body.$.id}}/
+Authorization: Bearer {{login.response.body.$.access}}
+Content-Type: application/json
+
+{
+  "title": "Only a title and a link",
+  "url": "https://docs.djangoproject.com/"
+}
+
+
+#################### 4. Privacy check with a second user ####################
+
+### Register a second user
+POST {{base}}/auth/register/
+Content-Type: application/json
+
+{
+  "username": "otheruser",
+  "password1": "example-Pass-2026",
+  "password2": "example-Pass-2026"
+}
+
+### Log in as the second user
+# @name login2
+POST {{base}}/auth/login/
+Content-Type: application/json
+
+{
+  "username": "otheruser",
+  "password": "example-Pass-2026"
+}
+
+### The second user tries to open the first user's bookmark (answers 404)
+GET {{base}}/bookmarks/{{created.response.body.$.id}}/
+Authorization: Bearer {{login2.response.body.$.access}}
+
+### The second user's list is empty
+GET {{base}}/bookmarks/
+Authorization: Bearer {{login2.response.body.$.access}}
+
+
+#################### 5. Delete ####################
+
+### Delete the bookmark (answers 204)
+DELETE {{base}}/bookmarks/{{created.response.body.$.id}}/
+Authorization: Bearer {{login.response.body.$.access}}
+
+### Open it again (answers 404, it is gone)
+GET {{base}}/bookmarks/{{created.response.body.$.id}}/
+Authorization: Bearer {{login.response.body.$.access}}
+
+
+#################### 6. Tokens and logout ####################
+
 ### Get new tokens (the old refresh token then stops working)
 POST {{base}}/auth/refresh/
 Content-Type: application/json
@@ -58,7 +185,11 @@ Content-Type: application/json
   "refresh": "{{login.response.body.$.refresh}}"
 }
 
-### Change password (all older tokens stop working)
+### Who am I after logout? (answers 401)
+GET {{base}}/auth/me/
+Authorization: Bearer {{login.response.body.$.access}}
+
+### Change password (send "Log in" again first; all older tokens stop working)
 POST {{base}}/auth/password/change/
 Authorization: Bearer {{login.response.body.$.access}}
 Content-Type: application/json
