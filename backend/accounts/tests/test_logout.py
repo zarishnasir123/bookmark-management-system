@@ -46,3 +46,14 @@ class LogoutTests(AuthTestCase):
         self.log_out()
 
         self.assertIn('access', self.log_in())
+
+    def test_someone_elses_refresh_token_is_not_cancelled(self):
+        saras_tokens = make_tokens(self.make_user('sara'))
+
+        self.post_json(
+            'accounts:logout', {'refresh': saras_tokens['refresh']}, token=self.tokens['access']
+        )
+
+        # Ali's logout must not log Sara out: Sara's refresh token still works.
+        response = self.post_json('accounts:refresh', {'refresh': saras_tokens['refresh']})
+        self.assertEqual(response.status_code, 200)

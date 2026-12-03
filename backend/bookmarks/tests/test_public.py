@@ -190,6 +190,22 @@ class PublicListTests(ApiTestCase):
         self.assertEqual(with_two, with_ten)
 
 
+class PublicRateLimitTests(ApiTestCase):
+    def test_one_address_gets_60_public_requests_a_minute(self):
+        bookmark = make_bookmark(make_user('ali'), is_public=True)
+
+        # The list and the detail page share one count of 60.
+        for _ in range(30):
+            self.assertEqual(self.get(public_list_url()).status_code, 200)
+            self.assertEqual(self.get(public_url(bookmark.pk)).status_code, 200)
+
+        response = self.get(public_list_url())
+
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response.json()['error'], 'Too many requests. Wait a minute and try again.')
+        self.assertEqual(self.get(public_url(bookmark.pk)).status_code, 429)
+
+
 class VisibilityFilterTests(ApiTestCase):
     def setUp(self):
         super().setUp()

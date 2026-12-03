@@ -165,7 +165,7 @@ class TagQueryTests(ApiTestCase):
         make_bookmark(self.ali, category=category).tags.add(django, login)
         with_one = self.count_queries(list_url())
 
-        for number in range(4):
+        for _ in range(4):
             make_bookmark(self.ali, category=category).tags.add(django, login)
         with_five = self.count_queries(list_url())
 

@@ -2,7 +2,7 @@ from django import forms
 
 from core.api import MAX_PAGE_SIZE, PAGE_SIZE
 
-from .models import LABEL_NAME_LENGTH, Bookmark, Category, Tag
+from .models import LABEL_NAME_LENGTH, NOTES_MAX_LENGTH, Bookmark, Category, Tag
 
 DUPLICATE_NAME = 'You already have one with this name.'
 MAX_TAGS = 10
@@ -60,6 +60,8 @@ class JsonBooleanField(forms.BooleanField):
 class BookmarkForm(forms.ModelForm):
     # Our own field: the model's tags field would want tag ids, but we take names.
     tags = TagNamesField(required=False)
+    # Every text needs an upper limit, or one request could save megabytes.
+    notes = forms.CharField(required=False, max_length=NOTES_MAX_LENGTH)
 
     class Meta:
         model = Bookmark

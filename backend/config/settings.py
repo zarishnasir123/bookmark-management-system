@@ -17,6 +17,8 @@ from pathlib import Path
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
+from .env import env_bool, env_list
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -34,9 +36,24 @@ if not SECRET_KEY:
 
 # SECURITY WARNING: don't run with debug turned on in production!
 # DEBUG stays off unless backend/.env turns it on.
-DEBUG = os.environ.get('DJANGO_DEBUG') == 'True'
+DEBUG = env_bool('DJANGO_DEBUG')
 
-ALLOWED_HOSTS = []
+# The addresses this server answers to. Add your domain in backend/.env when the site goes online.
+ALLOWED_HOSTS = env_list('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1')
+
+# Only when the site runs on https:// (turn it on in backend/.env with DJANGO_HTTPS=True).
+if env_bool('DJANGO_HTTPS'):
+    # Send http:// visitors to https://.
+    SECURE_SSL_REDIRECT = True
+    # The admin's login cookies travel over https:// only.
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # HSTS: browsers remember to use only https:// for this site. One day to start with.
+    SECURE_HSTS_SECONDS = 60 * 60 * 24
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    # "Preload" (check security.W021) is a promise to browsers that is hard to take back.
+    # Decide it once the site has its own domain for good.
+    SILENCED_SYSTEM_CHECKS = ['security.W021']
 
 
 # Application definition
@@ -151,11 +168,14 @@ STATIC_URL = 'static/'
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
+if DEBUG:
+    # While developing, emails are printed in the terminal instead of being sent.
+    # The site sends no emails yet. Online, Django's normal SMTP sender is used.
+    MAILERS = {
+        'default': {
+            'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+        },
+    }
 
 
 # API
@@ -165,10 +185,6 @@ ACCESS_TOKEN_LIFETIME = timedelta(minutes=5)
 REFRESH_TOKEN_LIFETIME = timedelta(days=1)
 
 # Frontend addresses that may call the API. Change them in backend/.env.
-cors_origins = os.environ.get(
+CORS_ALLOWED_ORIGINS = env_list(
     'DJANGO_CORS_ALLOWED_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173'
 )
-CORS_ALLOWED_ORIGINS = []
-for origin in cors_origins.split(','):
-    if origin.strip():
-        CORS_ALLOWED_ORIGINS.append(origin.strip())

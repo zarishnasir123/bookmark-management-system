@@ -53,6 +53,16 @@ class SearchTests(ApiTestCase):
 
         self.assertEqual(titles(response), ['In the notes', 'In the URL', 'LOGIN in the title'])
 
+    def test_srs_example_login_inside_the_django_category(self):
+        django = make_category(self.ali, 'Django')
+        make_bookmark(self.ali, title='Django login', url='https://example.com/a', category=django)
+        make_bookmark(self.ali, title='Django forms', url='https://example.com/b', category=django)
+        make_bookmark(self.ali, title='Flask login', url='https://example.com/c')
+
+        response = self.get(list_url(q='login', category=django.pk))
+
+        self.assertEqual(titles(response), ['Django login'])
+
     def test_every_word_must_match(self):
         make_bookmark(self.ali, title='Django login', url='https://example.com/')
         make_bookmark(self.ali, title='Django forms', url='https://example.com/')
@@ -202,7 +212,7 @@ class SearchQueryTests(ApiTestCase):
         self.add_bookmark()
         with_one = self.count_queries(url)
 
-        for number in range(9):
+        for _ in range(9):
             self.add_bookmark()
         with_ten = self.count_queries(url)
 

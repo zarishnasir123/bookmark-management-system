@@ -327,9 +327,10 @@ class EndpointListTests(SimpleTestCase):
 
     def test_every_private_bookmarks_endpoint_is_in_the_privacy_tables(self):
         checked = set(LIST_ENDPOINTS)
-        for method, url_name, kind in OBJECT_REQUESTS:
+        # Only the URL name is needed here. The _ parts are skipped.
+        for _, url_name, _ in OBJECT_REQUESTS:
             checked.add(url_name)
-        for method, url_name in BULK_REQUESTS:
+        for _, url_name in BULK_REQUESTS:
             checked.add(url_name)
 
         for name, view in api_url_patterns():

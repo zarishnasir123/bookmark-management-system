@@ -5,6 +5,7 @@ from django.db.models.functions import Lower
 from django.http import HttpResponse, JsonResponse
 
 from core.api import allow_methods, bad_json, form_errors, json_error, paginate, read_json
+from core.ratelimit import too_many_tries
 
 from .forms import (
     DUPLICATE_NAME,
@@ -27,6 +28,10 @@ from .serializers import (
 
 # How many recent bookmarks and top categories the dashboard shows.
 DASHBOARD_SIZE = 6
+
+# Public pages are open to everyone, so one address may ask at most 60 times a minute.
+PUBLIC_LIMIT = 60
+TOO_MANY_REQUESTS = 'Too many requests. Wait a minute and try again.'
 
 
 def find_same_link(user, url):
@@ -347,6 +352,9 @@ def public_bookmarks():
 @login_not_required
 @allow_methods('GET')
 def public_list(request):
+    if too_many_tries(request, 'public', limit=PUBLIC_LIMIT):
+        return json_error(TOO_MANY_REQUESTS, 429)
+
     form = PublicFilterForm(request.GET)
     if not form.is_valid():
         return form_errors(form)
@@ -362,6 +370,9 @@ def public_list(request):
 @login_not_required
 @allow_methods('GET')
 def public_detail(request, pk):
+    if too_many_tries(request, 'public', limit=PUBLIC_LIMIT):
+        return json_error(TOO_MANY_REQUESTS, 429)
+
     # A private bookmark gives the same 404 as one that doesn't exist.
     bookmark = public_bookmarks().filter(pk=pk).first()
     if bookmark is None:

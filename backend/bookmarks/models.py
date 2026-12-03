@@ -15,6 +15,9 @@ CATEGORY_COLORS = ['#3d8466', '#5b7fa6', '#8e6bb0', '#c28a4b', '#3f8f8f', '#b060
 # The longest name a category or tag can have.
 LABEL_NAME_LENGTH = 50
 
+# The longest notes a bookmark can have. The API form checks it, so no migration is needed.
+NOTES_MAX_LENGTH = 5000
+
 
 class OwnedLabel(models.Model):
     """A name that belongs to one user. Category and Tag are built on it."""
@@ -99,15 +102,6 @@ class Bookmark(models.Model):
     def __str__(self):
         return self.title
 
-    @property
-    def domain(self):
-        return urlsplit(self.url).hostname or ''
-
-    def clean(self):
-        super().clean()
-        if self.category_id and self.owner_id and self.category.owner_id != self.owner_id:
-            raise ValidationError({'category': 'Choose one of your own categories.'})
-
     def save(self, **kwargs):
         if self.is_public and self.shared_at is None:
             self.shared_at = timezone.now()
@@ -119,3 +113,12 @@ class Bookmark(models.Model):
         if update_fields is not None and 'is_public' in update_fields:
             kwargs['update_fields'] = list(update_fields) + ['shared_at']
         super().save(**kwargs)
+
+    def clean(self):
+        super().clean()
+        if self.category_id and self.owner_id and self.category.owner_id != self.owner_id:
+            raise ValidationError({'category': 'Choose one of your own categories.'})
+
+    @property
+    def domain(self):
+        return urlsplit(self.url).hostname or ''

@@ -1,0 +1,20 @@
+# Settings for coverage.py, which shows the lines that no test runs.
+#   coverage run manage.py test
+#   coverage report
+[run]
+# Also check that both sides of every "if" are tested.
+branch = True
+source = .
+# Only our app code counts: not the tests, migrations, or the virtual environment.
+omit =
+    .venv/*
+    */migrations/*
+    */tests/*
+    */tests.py
+    core/testing.py
+    manage.py
+    config/asgi.py
+    config/wsgi.py
+
+[report]
+show_missing = True

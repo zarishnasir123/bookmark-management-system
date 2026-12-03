@@ -25,6 +25,18 @@ class PasswordChangeTests(AuthTestCase):
 
         self.assertEqual(response.status_code, 400)
 
+    def test_new_passwords_that_do_not_match_are_refused(self):
+        data = {
+            'old_password': PASSWORD,
+            'new_password1': NEW_PASSWORD,
+            'new_password2': 'something-Else-2026',
+        }
+
+        response = self.post_json('accounts:password_change', data, token=self.tokens['access'])
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('new_password2', response.json()['details'])
+
     def test_after_a_change_only_the_new_password_works(self):
         self.change_password()
 
@@ -38,6 +50,14 @@ class PasswordChangeTests(AuthTestCase):
         self.assertEqual(self.get_json('accounts:me', token=self.tokens['access']).status_code, 401)
         refresh = self.post_json('accounts:refresh', {'refresh': self.tokens['refresh']})
         self.assertEqual(refresh.status_code, 401)
+
+    def test_too_many_tries_are_blocked_even_with_the_right_password(self):
+        for _ in range(10):
+            self.change_password(old='not-my-password')
+
+        response = self.change_password()
+
+        self.assertEqual(response.status_code, 429)
 
     def test_the_change_gives_this_device_new_tokens(self):
         new_tokens = self.change_password().json()

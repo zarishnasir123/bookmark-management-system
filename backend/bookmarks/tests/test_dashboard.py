@@ -119,7 +119,7 @@ class DashboardListsTests(ApiTestCase):
         make_bookmark(self.ali, category=category).tags.add(tag)
         with_one = self.count_queries(dashboard_url())
 
-        for number in range(9):
+        for _ in range(9):
             make_bookmark(self.ali, category=category).tags.add(tag)
         with_ten = self.count_queries(dashboard_url())
 

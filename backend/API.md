@@ -33,7 +33,7 @@ Authorization: Bearer <access token>
 
 - An access token works for 5 minutes. A refresh token works for 1 day.
 - When the access token expires, send the refresh token to `/auth/refresh/` to get a new pair.
-- Login, register, and password change allow 10 tries per minute.
+- Login, register, and password change allow 10 tries per minute. The public pages allow 60 requests per minute from one address. After that, the answer is `429` until the minute is over.
 
 ## Endpoints
 
@@ -154,7 +154,7 @@ You can add these to the address, alone or together, like `/api/bookmarks/?q=dja
 
 The `next` and `previous` links keep all your values, so the next page has the same filters.
 
-**`POST /api/bookmarks/`** saves a new bookmark. `title` and `url` are required. `notes`, `category` (the id of one of your categories), `tags`, `is_favorite`, and `is_public` are optional. The URL must start with `http://` or `https://`. A new bookmark is private unless you send `"is_public": true`.
+**`POST /api/bookmarks/`** saves a new bookmark. `title` (at most 200 characters) and `url` are required. `notes` (at most 5,000 characters), `category` (the id of one of your categories), `tags`, `is_favorite`, and `is_public` are optional. The URL must start with `http://` or `https://`. A new bookmark is private unless you send `"is_public": true`.
 
 `is_favorite` and `is_public` take only JSON `true` or `false`. Text like `"0"`, `"false"`, or `"no"` answers `400`, so a bookmark never becomes public by mistake.
 

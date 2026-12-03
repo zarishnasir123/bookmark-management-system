@@ -1,9 +1,9 @@
 from django.urls import reverse
 
-from bookmarks.models import Bookmark
+from bookmarks.models import Bookmark, Category, Tag
 from core.testing import ApiTestCase
 
-from .helpers import make_bookmark, make_category, make_user
+from .helpers import make_bookmark, make_category, make_tag, make_user
 
 PASSWORD = 'example-Pass-2026'
 
@@ -78,6 +78,24 @@ class CreateBookmarkTests(ApiTestCase):
         response = self.post(list_url(), {'title': 'New', 'url': 'https://example.com/'})
 
         self.assertFalse(response.json()['is_favorite'])
+
+    def test_errors_name_only_the_wrong_fields(self):
+        # General rule 5: the frontend keeps the good values and marks only these fields.
+        data = {'title': '', 'url': 'https://example.com/', 'notes': 'Keep me'}
+
+        response = self.post(list_url(), data)
+
+        self.assertEqual(list(response.json()['details']), ['title'])
+
+    def test_notes_have_a_length_limit(self):
+        url = 'https://example.com/'
+
+        too_long = self.post(list_url(), {'title': 'Long', 'url': url, 'notes': 'x' * 5001})
+        longest = self.post(list_url(), {'title': 'Longest', 'url': url, 'notes': 'x' * 5000})
+
+        self.assertEqual(too_long.status_code, 400)
+        self.assertIn('notes', too_long.json()['details'])
+        self.assertEqual(longest.status_code, 201)
 
 
 class AlreadySavedTests(ApiTestCase):
@@ -203,6 +221,24 @@ class BookmarkDetailTests(ApiTestCase):
         self.assertEqual(data['title'], 'New title')
         self.assertEqual(data['notes'], 'My notes')
         self.assertEqual(data['category']['name'], 'Django')
+
+    def test_srs_test_3_a_new_title_and_new_notes_show_when_reopened(self):
+        self.patch(detail_url(self.bookmark.pk), {'title': 'New title', 'notes': 'New notes'})
+
+        data = self.get(detail_url(self.bookmark.pk)).json()
+
+        self.assertEqual(data['title'], 'New title')
+        self.assertEqual(data['notes'], 'New notes')
+
+    def test_deleting_a_bookmark_keeps_its_category_and_tags(self):
+        # General rule 6, through the API.
+        tag = make_tag(self.ali, 'login')
+        self.bookmark.tags.add(tag)
+
+        self.delete(detail_url(self.bookmark.pk))
+
+        self.assertTrue(Category.objects.filter(pk=self.category.pk).exists())
+        self.assertTrue(Tag.objects.filter(pk=tag.pk).exists())
 
     def test_patch_can_mark_a_favorite(self):
         response = self.patch(detail_url(self.bookmark.pk), {'is_favorite': True})

@@ -1,3 +1,4 @@
+from django.contrib.auth import get_user_model
 from django.urls import reverse
 
 from .helpers import PASSWORD, AuthTestCase
@@ -53,3 +54,18 @@ class RegisterTests(AuthTestCase):
         )
 
         self.assertEqual(response.status_code, 400)
+
+    def test_the_password_is_stored_hashed_not_as_plain_text(self):
+        self.register()
+
+        user = get_user_model().objects.get(username='ali')
+        self.assertNotEqual(user.password, PASSWORD)
+        self.assertTrue(user.check_password(PASSWORD))
+
+    def test_too_many_tries_are_blocked(self):
+        for number in range(10):
+            self.register(username=f'user{number}')
+
+        response = self.register(username='one-more')
+
+        self.assertEqual(response.status_code, 429)

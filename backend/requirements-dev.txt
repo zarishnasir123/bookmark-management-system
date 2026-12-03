@@ -1,0 +1,3 @@
+# Everything the project needs, plus the tools for checking it while you develop.
+-r requirements.txt
+coverage==7.18.0
