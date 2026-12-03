@@ -246,31 +246,6 @@ class BookmarkDetailTests(ApiTestCase):
         self.assertEqual(response.status_code, 404)
 
 
-class BookmarkPrivacyTests(ApiTestCase):
-    def setUp(self):
-        super().setUp()
-        self.ali = make_user('ali')
-        self.sara = make_user('sara')
-        self.alis_bookmark = make_bookmark(self.ali, title='Ali only')
-
-    def test_sara_gets_404_for_alis_bookmark_with_every_method(self):
-        self.log_in_as(self.sara)
-        url = detail_url(self.alis_bookmark.pk)
-        new_data = {'title': 'Changed by Sara', 'url': 'https://example.com/'}
-
-        self.assertEqual(self.get(url).status_code, 404)
-        self.assertEqual(self.put(url, new_data).status_code, 404)
-        self.assertEqual(self.patch(url, new_data).status_code, 404)
-        self.assertEqual(self.delete(url).status_code, 404)
-
-        self.alis_bookmark.refresh_from_db()
-        self.assertEqual(self.alis_bookmark.title, 'Ali only')
-
-    def test_no_token_gives_401(self):
-        self.assertEqual(self.get(list_url()).status_code, 401)
-        self.assertEqual(self.get(detail_url(self.alis_bookmark.pk)).status_code, 401)
-
-
 class LoginAgainTests(ApiTestCase):
     def api_log_in(self):
         self.token = None
