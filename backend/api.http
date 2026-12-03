@@ -124,7 +124,115 @@ Content-Type: application/json
 }
 
 
-#################### 4. Privacy check with a second user ####################
+#################### 4. Categories and tags ####################
+
+### Make a category (the requests below use its id)
+# @name category
+POST {{base}}/categories/
+Authorization: Bearer {{login.response.body.$.access}}
+Content-Type: application/json
+
+{
+  "name": "Django"
+}
+
+### The same name in small letters (answers 400)
+POST {{base}}/categories/
+Authorization: Bearer {{login.response.body.$.access}}
+Content-Type: application/json
+
+{
+  "name": "django"
+}
+
+### Save a bookmark in this category
+POST {{base}}/bookmarks/
+Authorization: Bearer {{login.response.body.$.access}}
+Content-Type: application/json
+
+{
+  "title": "Django Forms",
+  "url": "https://docs.djangoproject.com/en/6.1/topics/forms/",
+  "category": {{category.response.body.$.id}}
+}
+
+### My categories (A to Z, each with its bookmark_count)
+GET {{base}}/categories/
+Authorization: Bearer {{login.response.body.$.access}}
+
+### Rename the category
+PATCH {{base}}/categories/{{category.response.body.$.id}}/
+Authorization: Bearer {{login.response.body.$.access}}
+Content-Type: application/json
+
+{
+  "name": "Django Docs"
+}
+
+### Make a tag (the requests below use its id)
+# @name tag
+POST {{base}}/tags/
+Authorization: Bearer {{login.response.body.$.access}}
+Content-Type: application/json
+
+{
+  "name": "beginner"
+}
+
+### My tags
+GET {{base}}/tags/
+Authorization: Bearer {{login.response.body.$.access}}
+
+### Rename the tag
+PATCH {{base}}/tags/{{tag.response.body.$.id}}/
+Authorization: Bearer {{login.response.body.$.access}}
+Content-Type: application/json
+
+{
+  "name": "for-beginners"
+}
+
+### PUT is not used for categories and tags (answers 405)
+PUT {{base}}/tags/{{tag.response.body.$.id}}/
+Authorization: Bearer {{login.response.body.$.access}}
+Content-Type: application/json
+
+{
+  "name": "anything"
+}
+
+### SRS Test 4, step 1: make a category to delete later
+# @name oldcategory
+POST {{base}}/categories/
+Authorization: Bearer {{login.response.body.$.access}}
+Content-Type: application/json
+
+{
+  "name": "Old stuff"
+}
+
+### SRS Test 4, step 2: save a bookmark in it
+# @name oldbookmark
+POST {{base}}/bookmarks/
+Authorization: Bearer {{login.response.body.$.access}}
+Content-Type: application/json
+
+{
+  "title": "An old link",
+  "url": "https://example.com/old",
+  "category": {{oldcategory.response.body.$.id}}
+}
+
+### SRS Test 4, step 3: delete the category (answers 204)
+DELETE {{base}}/categories/{{oldcategory.response.body.$.id}}/
+Authorization: Bearer {{login.response.body.$.access}}
+
+### SRS Test 4, step 4: the bookmark is still there, with "category": null
+GET {{base}}/bookmarks/{{oldbookmark.response.body.$.id}}/
+Authorization: Bearer {{login.response.body.$.access}}
+
+
+#################### 5. Privacy check with a second user ####################
 
 ### Register a second user
 POST {{base}}/auth/register/
@@ -154,8 +262,30 @@ Authorization: Bearer {{login2.response.body.$.access}}
 GET {{base}}/bookmarks/
 Authorization: Bearer {{login2.response.body.$.access}}
 
+### The second user tries to open the first user's category (answers 404)
+GET {{base}}/categories/{{category.response.body.$.id}}/
+Authorization: Bearer {{login2.response.body.$.access}}
 
-#################### 5. Delete ####################
+### The second user tries to rename the first user's tag (answers 404)
+PATCH {{base}}/tags/{{tag.response.body.$.id}}/
+Authorization: Bearer {{login2.response.body.$.access}}
+Content-Type: application/json
+
+{
+  "name": "hacked"
+}
+
+### The second user makes their own "Django" (answers 201: names only need to differ for one user)
+POST {{base}}/categories/
+Authorization: Bearer {{login2.response.body.$.access}}
+Content-Type: application/json
+
+{
+  "name": "Django"
+}
+
+
+#################### 6. Delete ####################
 
 ### Delete the bookmark (answers 204)
 DELETE {{base}}/bookmarks/{{created.response.body.$.id}}/
@@ -165,8 +295,16 @@ Authorization: Bearer {{login.response.body.$.access}}
 GET {{base}}/bookmarks/{{created.response.body.$.id}}/
 Authorization: Bearer {{login.response.body.$.access}}
 
+### Delete the tag (answers 204)
+DELETE {{base}}/tags/{{tag.response.body.$.id}}/
+Authorization: Bearer {{login.response.body.$.access}}
 
-#################### 6. Tokens and logout ####################
+### Delete the category (answers 204; its bookmarks stay, without a category)
+DELETE {{base}}/categories/{{category.response.body.$.id}}/
+Authorization: Bearer {{login.response.body.$.access}}
+
+
+#################### 7. Tokens and logout ####################
 
 ### Get new tokens (the old refresh token then stops working)
 POST {{base}}/auth/refresh/

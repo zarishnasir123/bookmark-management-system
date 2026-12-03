@@ -154,3 +154,36 @@ Answer `201`: the new bookmark plus `"already_saved"`. It is `true` when you had
 **`PATCH /api/bookmarks/<id>/`** changes only the fields you send, for example `{"is_favorite": true}`.
 
 **`DELETE /api/bookmarks/<id>/`** deletes it. Answer `204` with no body.
+
+### Categories and tags
+
+A **category** is a bookmark's main group, like "Django". A bookmark has one category or none. A **tag** is an extra label, like "beginner". Categories and tags work the same way. All their endpoints need the access token. You only ever see your own, and someone else's id answers `404`.
+
+A category looks like this. `bookmark_count` is how many of your bookmarks use it:
+
+```json
+{"id": 3, "name": "Django", "color": "#3d8466", "bookmark_count": 5}
+```
+
+A tag looks the same, without `color`:
+
+```json
+{"id": 7, "name": "beginner", "bookmark_count": 2}
+```
+
+| Request | What it does |
+|---|---|
+| `GET /api/categories/` | Your categories, A to Z, 10 per page. `?page=2` works like it does for bookmarks |
+| `POST /api/categories/` | Makes a category from `{"name": "Django"}`. Answer `201` |
+| `GET /api/categories/<id>/` | One category |
+| `PATCH /api/categories/<id>/` | Renames it, for example `{"name": "Python"}` |
+| `DELETE /api/categories/<id>/` | Deletes it. Its bookmarks stay, with `"category": null`. Answer `204` |
+
+Tags use the same requests at `/api/tags/` and `/api/tags/<id>/`. Deleting a tag only takes it off its bookmarks. The bookmarks stay.
+
+Name rules:
+
+- A name is required, with at most 50 characters. Spaces at the start and end are removed.
+- Your names must differ in more than capital letters. If you have "Django", then "django" answers `400` with `{"name": ["You already have one with this name."]}`. Another user can still have their own "Django".
+- A rename may change only the capital letters, like "django" to "Django".
+- There is no `PUT`, because the name is the only field. `PUT` answers `405`.

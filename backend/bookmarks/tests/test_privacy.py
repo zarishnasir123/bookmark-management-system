@@ -8,7 +8,7 @@ from django.urls import URLResolver, get_resolver, reverse
 
 from core.testing import ApiTestCase
 
-from .helpers import make_bookmark, make_category, make_user
+from .helpers import make_bookmark, make_category, make_tag, make_user
 
 # Ali's things contain this word, so a leak is easy to spot.
 SECRET = 'ALI-SECRET'
@@ -24,6 +24,8 @@ OPEN_ENDPOINTS = {
 # Private lists. They must only ever show your own data.
 LIST_ENDPOINTS = [
     'bookmarks:bookmark_list',
+    'bookmarks:category_list',
+    'bookmarks:tag_list',
 ]
 
 # Private endpoints for one thing: (method, URL name, which kind of Ali's things to try).
@@ -32,11 +34,19 @@ OBJECT_REQUESTS = [
     ('PUT', 'bookmarks:bookmark_detail', 'bookmark'),
     ('PATCH', 'bookmarks:bookmark_detail', 'bookmark'),
     ('DELETE', 'bookmarks:bookmark_detail', 'bookmark'),
+    ('GET', 'bookmarks:category_detail', 'category'),
+    ('PATCH', 'bookmarks:category_detail', 'category'),
+    ('DELETE', 'bookmarks:category_detail', 'category'),
+    ('GET', 'bookmarks:tag_detail', 'tag'),
+    ('PATCH', 'bookmarks:tag_detail', 'tag'),
+    ('DELETE', 'bookmarks:tag_detail', 'tag'),
 ]
 
 # The data sent when Sara tries to change one of Ali's things.
 CHANGE_DATA = {
     'bookmark': {'title': 'Changed by Sara', 'url': 'https://example.com/sara'},
+    'category': {'name': 'Renamed by Sara'},
+    'tag': {'name': 'renamed-by-sara'},
 }
 
 
@@ -64,12 +74,17 @@ class PrivacyTests(ApiTestCase):
         super().setUp()
         self.ali = make_user('ali')
         self.sara = make_user('sara')
+        self.made = 0
         self.alis_category = make_category(self.ali, f'{SECRET} category')
         self.alis_things = {
             'bookmark': self.make_alis_thing('bookmark'),
+            'category': self.make_alis_thing('category'),
+            'tag': self.make_alis_thing('tag'),
         }
 
     def make_alis_thing(self, kind):
+        # A number in each name, because one user can't have the same name twice.
+        self.made += 1
         if kind == 'bookmark':
             return make_bookmark(
                 self.ali,
@@ -77,6 +92,10 @@ class PrivacyTests(ApiTestCase):
                 notes=f'{SECRET} notes',
                 category=self.alis_category,
             )
+        if kind == 'category':
+            return make_category(self.ali, f'{SECRET} category {self.made}')
+        if kind == 'tag':
+            return make_tag(self.ali, f'{SECRET} tag {self.made}')
         raise ValueError(f'Unknown kind: {kind}')
 
     def url_for(self, url_name, thing):
