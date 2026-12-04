@@ -175,6 +175,15 @@
     @apply rounded-2xl border border-sage-200 bg-surface;
     box-shadow: var(--card-shadow);
   }
+  .logout-dialog {
+    @apply fixed inset-0 m-auto text-sage-800;
+    width: min(26rem, calc(100% - 2rem));
+    max-height: calc(100% - 2rem);
+    box-shadow: var(--raised-shadow);
+  }
+  .logout-dialog::backdrop {
+    background: rgb(9 19 13 / 0.6);
+  }
   .bookmark-card {
     @apply flex min-w-0 flex-col gap-3.5 p-5 transition-[border-color,box-shadow,transform] duration-200;
   }

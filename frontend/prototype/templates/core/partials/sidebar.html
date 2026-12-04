@@ -35,10 +35,7 @@
         <span class="avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
         <div class="min-w-0">
           <p class="truncate text-sm font-bold text-sage-900" title="{{ user.username }}">{{ user.username }}</p>
-          <form method="post" action="{% url 'site:logout' %}">
-            {% csrf_token %}
-            <button type="submit" class="cursor-pointer rounded-sm text-sm text-sage-600 hover:text-brand-700 hover:underline">Log out</button>
-          </form>
+          <a href="{% url 'site:logout_confirm' %}" data-logout-open class="rounded-sm text-sm text-sage-600 hover:text-brand-700 hover:underline">Log out</a>
         </div>
       </div>
     </div>

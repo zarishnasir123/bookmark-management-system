@@ -1,0 +1,16 @@
+<p {% if modal %}id="logout-description"{% endif %} class="mt-2 text-sm leading-relaxed text-sage-600">
+  You'll need to log in again to open your workspace.
+</p>
+<div class="mt-6 flex flex-wrap justify-end gap-2">
+  {% if modal %}
+    <form method="dialog">
+      <button type="submit" class="btn btn-secondary" autofocus>Cancel</button>
+    </form>
+  {% else %}
+    <a class="btn btn-secondary" href="{% url 'site:dashboard' %}">Cancel</a>
+  {% endif %}
+  <form method="post" action="{% url 'site:logout' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-primary">Log out</button>
+  </form>
+</div>

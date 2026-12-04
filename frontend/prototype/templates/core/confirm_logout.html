@@ -1,0 +1,11 @@
+{% extends "core/layouts/app.html" %}
+
+{% block title %}Log out - BookMark{% endblock %}
+{% block breadcrumb %}Log out{% endblock %}
+{% block heading %}Log out of BookMark?{% endblock %}
+
+{% block content %}
+  <div class="card max-w-md p-6">
+    {% include "core/partials/logout_confirmation.html" %}
+  </div>
+{% endblock %}

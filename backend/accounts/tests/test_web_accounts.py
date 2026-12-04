@@ -70,6 +70,21 @@ class BrowserAccountTests(TestCase):
         self.assertTrue(user.check_password(NEW_PASSWORD))
         self.assertIsNone(read_token(access, 'access'))
 
+    def test_logout_confirmation_keeps_the_session_until_a_post(self):
+        self.client.force_login(User.objects.create_user(username='reader'))
+        confirmation = reverse('site:logout_confirm')
+        dashboard = reverse('site:dashboard')
+        self.assertContains(self.client.get(dashboard), f'href="{confirmation}"')
+
+        response = self.client.get(confirmation)
+        self.assertContains(response, 'Log out of BookMark?')
+        self.assertContains(response, f'action="{reverse("site:logout")}"')
+        self.assertEqual(self.client.get(dashboard).status_code, 200)
+        self.assertEqual(self.client.post(confirmation).status_code, 405)
+
+        self.assertRedirects(self.client.post(reverse('site:logout')), reverse('site:home'))
+        self.assertRedirects(self.client.get(dashboard), f'{reverse("site:login")}?next={dashboard}')
+
     def test_login_and_logout_require_csrf_tokens(self):
         user = User.objects.create_user(username='reader', password=PASSWORD)
         client = Client(enforce_csrf_checks=True)

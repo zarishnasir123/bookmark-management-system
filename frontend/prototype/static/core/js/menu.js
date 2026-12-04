@@ -29,7 +29,9 @@
   closer.addEventListener("click", () => updateMenu(false, true));
   backdrop.addEventListener("click", () => updateMenu(false, true));
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && menuOpen) updateMenu(false, true);
+    if (event.key === "Escape" && menuOpen && !document.querySelector("dialog[open]")) {
+      updateMenu(false, true);
+    }
   });
   desktop.addEventListener("change", () => {
     updateMenu(false, sidebar.contains(document.activeElement));

@@ -15,6 +15,7 @@ urlpatterns = [
     path('register/', accounts.register, name='register'),
     path('login/', accounts.SignInView.as_view(), name='login'),
     path('logout/', LogoutView.as_view(), name='logout'),
+    path('logout/confirm/', accounts.confirm_logout, name='logout_confirm'),
     path('account/', accounts.profile, name='profile'),
     path('account/password/', accounts.change_password, name='password_change'),
     path('dashboard/', bookmarks.dashboard, name='dashboard'),

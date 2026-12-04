@@ -4,7 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_http_methods, require_safe
 
 from core.ratelimit import too_many_tries
 
@@ -24,6 +24,13 @@ class SignInView(LoginView):
             context = self.get_context_data(form=form, rate_limit_error=TOO_MANY_TRIES)
             return self.render_to_response(context, status=429)
         return super().post(request, *args, **kwargs)
+
+
+@login_required
+@never_cache
+@require_safe
+def confirm_logout(request):
+    return render(request, 'core/confirm_logout.html')
 
 
 @never_cache

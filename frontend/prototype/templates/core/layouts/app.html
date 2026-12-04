@@ -3,11 +3,16 @@
 
 {% block scripts %}
   <script src="{% static 'core/js/menu.js' %}" defer></script>
+  <script src="{% static 'core/js/logout.js' %}" defer></script>
 {% endblock %}
 
 {% block body %}
   {% include "core/partials/sidebar.html" %}
   <div id="sidebar-backdrop" class="menu-backdrop fixed inset-0 z-30 bg-black/50 lg:hidden" data-menu-close hidden></div>
+  <dialog id="logout-dialog" class="card logout-dialog p-6" aria-labelledby="logout-heading" aria-describedby="logout-description">
+    <h2 id="logout-heading" class="text-xl font-bold tracking-tight text-sage-900">Log out of BookMark?</h2>
+    {% include "core/partials/logout_confirmation.html" with modal=True %}
+  </dialog>
 
   <div id="workspace-shell" class="flex min-h-screen flex-col lg:pl-60">
     <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:rounded-lg focus:bg-surface focus:p-3">Skip to content</a>
