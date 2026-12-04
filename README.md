@@ -70,6 +70,9 @@ python manage.py runserver
 | `DJANGO_ALLOWED_HOSTS` | The addresses this server answers to | `localhost,127.0.0.1` |
 | `DJANGO_CORS_ALLOWED_ORIGINS` | The frontend addresses that may call the API | `http://localhost:5173` |
 | `DJANGO_HTTPS` | `True` only online with https://. It turns on secure cookies, the redirect to https://, and HSTS | `False` |
+| `DJANGO_RATE_LIMIT_REDIS_URL` | Redis primary used by every production worker to share rate limits | `rediss://redis.example.com:6379/0` |
+| `DJANGO_RATE_LIMIT_KEY_PREFIX` | Rate-limit key prefix shared by workers in one environment | `bookmark:rate` |
+| `DJANGO_TRUSTED_PROXY_NETWORKS` | Comma-separated addresses or CIDRs of controlled proxies that supply `X-Forwarded-For` | `10.10.0.2/32` |
 
 Git ignores `backend/.env`, so the secret key never reaches GitHub.
 
@@ -97,12 +100,23 @@ Put these values in the server's `.env`:
 - your domain in `DJANGO_ALLOWED_HOSTS`;
 - a new secret key.
 
-Then Django's own checklist must find no problems:
+Set `DJANGO_RATE_LIMIT_REDIS_URL` on all workers. Use the same prefix within one environment and a different prefix for staging. Set `DJANGO_TRUSTED_PROXY_NETWORKS` to the addresses of the proxies you control. Configure the edge proxy to overwrite incoming `X-Forwarded-For` with the client address and subsequent trusted proxies to append their previous hop. Restrict direct access to the application workers. With an empty proxy list, the app uses the direct connection's address.
+
+Run the migrations and deployment checks.
 
 ```powershell
-python manage.py check --deploy
+python manage.py migrate
+python manage.py check --deploy --fail-level WARNING
 ```
 
-A test runs this checklist with online settings too (`backend/config/tests.py`).
+The migration reports account IDs for legacy usernames that differ only by case so they can be resolved before the unique index is installed. It also detaches any relationships that link a bookmark to another user's labels while keeping the bookmarks and labels.
 
 Build the stylesheet, run `python manage.py collectstatic --noinput`, and configure the server to serve the collected files under `/static/`.
+
+### Verify rate limiting in staging
+
+Set `DJANGO_TEST_RATE_LIMIT_REDIS_URL` to a test Redis service and run `python manage.py test core.test_rate_limits.RedisRateLimitIntegrationTests`. The test uses two independent connections and checks that the counter is shared and expires. Through the deployed staging proxy, route requests from one test client across two workers and verify that the eleventh login attempt within a minute returns `429`. Verify that another test client has its own limit. With Redis unreachable, the rate-limited routes return `503`.
+
+### Prune expired token revocations
+
+From `backend`, schedule `python manage.py prune_expired_tokens` hourly using your deployment scheduler. Use the application's Python environment and database configuration. The command removes only rows whose tokens have expired and can be run repeatedly.

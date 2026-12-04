@@ -83,13 +83,15 @@ Answer `200`: a new `access` and `refresh`.
 
 ### Log out
 
-`POST /api/auth/logout/` needs the access token in the header, and the refresh token in the body. Both tokens stop working at once.
+`POST /api/auth/logout/` needs the access token in the header and its paired refresh token in the body. Use the two tokens returned by the same login, refresh, or password-change response.
 
 ```json
 {"refresh": "eyJhbGciOi..."}
 ```
 
-Answer `200`: `{"message": "You are logged out."}`
+The endpoint returns `200` with `{"message": "You are logged out."}` after both tokens are revoked. A missing refresh token returns `400`. An invalid, expired, already used, or mismatched token returns `401` and leaves any valid credentials in the request active.
+
+If the access token expired or was issued before token pairing was added, call `POST /api/auth/refresh/` with the current refresh token, then send the replacement pair to logout. Refresh consumes the old refresh token. If the refresh token has expired too, clear the saved credentials on the client.
 
 ### Me
 

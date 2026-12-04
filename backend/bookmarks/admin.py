@@ -40,8 +40,9 @@ class BookmarkAdminForm(forms.ModelForm):
     def clean(self):
         cleaned = super().clean()
         owner = cleaned.get('owner')
+        owner_id = owner.pk if owner else self.instance.owner_id
         tags = cleaned.get('tags')
-        if owner and tags is not None and tags.exclude(owner=owner).exists():
+        if owner_id and tags is not None and tags.exclude(owner_id=owner_id).exists():
             self.add_error('tags', 'Choose tags belonging to the bookmark owner.')
         return cleaned
 
@@ -56,3 +57,7 @@ class BookmarkAdmin(admin.ModelAdmin):
     autocomplete_fields = ['category', 'tags']
     readonly_fields = ['shared_at', 'created_at', 'updated_at']
     date_hierarchy = 'created_at'
+
+    def get_readonly_fields(self, request, obj=None):
+        fields = super().get_readonly_fields(request, obj)
+        return (*fields, 'owner') if obj is not None else fields

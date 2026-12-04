@@ -6,8 +6,8 @@ from django.http import JsonResponse
 from core.api import allow_methods, bad_json, form_errors, json_error, read_json
 from core.ratelimit import too_many_tries
 
-from .forms import AccountPasswordChangeForm, MeForm, RegisterForm
-from .tokens import blacklist, make_tokens, read_token
+from .forms import AccountPasswordChangeForm, MeForm, RegisterForm, save_account
+from .tokens import blacklist, make_tokens, read_token, revoke_token_pair
 
 TOO_MANY_TRIES = 'Too many tries. Wait a minute and try again.'
 
@@ -32,10 +32,9 @@ def register(request):
         return bad_json()
 
     form = RegisterForm(data)
-    if not form.is_valid():
+    user = save_account(form)
+    if user is None:
         return form_errors(form)
-
-    user = form.save()
     return JsonResponse(user_to_dict(user), status=201)
 
 
@@ -84,12 +83,11 @@ def logout(request):
         return bad_json()
 
     refresh_token = data.get('refresh')
-    if not refresh_token:
+    if refresh_token is None or refresh_token == '':
         return json_error('Send your refresh token, so it can be cancelled too.', 400)
 
-    blacklist(request.token)
-    if read_token(refresh_token, 'refresh') == request.user:
-        blacklist(refresh_token)
+    if not revoke_token_pair(request.token, refresh_token):
+        return json_error('Send the valid refresh token paired with this access token.', 401)
     return JsonResponse({'message': 'You are logged out.'})
 
 
@@ -107,10 +105,9 @@ def me(request):
     changes.update(data)
 
     form = MeForm(changes, instance=request.user)
-    if not form.is_valid():
+    user = save_account(form)
+    if user is None:
         return form_errors(form)
-
-    user = form.save()
     return JsonResponse(user_to_dict(user))
 
 

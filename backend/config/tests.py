@@ -58,6 +58,25 @@ class StartUpTests(SimpleTestCase):
             DJANGO_DEBUG='False',
             DJANGO_HTTPS='True',
             DJANGO_ALLOWED_HOSTS='bookmarks.example.com',
+            DJANGO_RATE_LIMIT_REDIS_URL='rediss://redis.example.com:6379/0',
         )
 
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_deploy_check_flags_process_local_rate_limits(self):
+        result = run_in_new_process(
+            ['manage.py', 'check', '--deploy', '--fail-level', 'WARNING'],
+            DJANGO_SECRET_KEY=get_random_secret_key(),
+            DJANGO_DEBUG='False',
+            DJANGO_HTTPS='True',
+            DJANGO_RATE_LIMIT_REDIS_URL='',
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('core.W001', result.stderr)
+
+    def test_invalid_proxy_network_is_rejected_at_startup(self):
+        result = run_in_new_process(
+            ['-c', 'import config.settings'], DJANGO_TRUSTED_PROXY_NETWORKS='invalid-network',
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('DJANGO_TRUSTED_PROXY_NETWORKS', result.stderr)

@@ -7,6 +7,54 @@ from bookmarks.models import CATEGORY_COLORS, Bookmark, Category, Tag
 
 from .helpers import make_bookmark, make_category, make_tag, make_user
 
+FOREIGN_TAG_ERROR = 'Choose tags belonging to the bookmark owner.'
+
+
+class RelationshipOwnershipTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.owner = make_user('reader')
+        cls.other = make_user('other')
+        cls.category = make_category(cls.owner, 'Personal')
+        cls.foreign_category = make_category(cls.other, 'Foreign')
+        cls.tag = make_tag(cls.owner, 'Personal')
+        cls.foreign_tag = make_tag(cls.other, 'Foreign')
+        cls.bookmark = make_bookmark(cls.owner, category=cls.category)
+
+    def test_direct_saves_reject_a_category_belonging_to_someone_else(self):
+        with self.assertRaisesMessage(ValidationError, 'Choose one of your own categories.'):
+            make_bookmark(self.owner, category=self.foreign_category)
+        self.bookmark.category = self.foreign_category
+        with self.assertRaisesMessage(ValidationError, 'Choose one of your own categories.'):
+            self.bookmark.save(update_fields=['category_id'])
+        self.bookmark.refresh_from_db()
+        self.assertEqual(self.bookmark.category, self.category)
+
+    def test_relationship_manager_rejects_foreign_tags_in_both_directions(self):
+        self.bookmark.tags.add(self.tag)
+        with self.assertRaisesMessage(ValidationError, FOREIGN_TAG_ERROR), transaction.atomic():
+            self.bookmark.tags.set([self.foreign_tag])
+        with self.assertRaisesMessage(ValidationError, FOREIGN_TAG_ERROR), transaction.atomic():
+            self.foreign_tag.bookmarks.add(self.bookmark)
+        self.assertEqual(list(self.bookmark.tags.all()), [self.tag])
+
+    def test_unsaved_owner_changes_cannot_make_a_foreign_link_valid(self):
+        self.bookmark.owner = self.other
+        with self.assertRaisesMessage(ValidationError, FOREIGN_TAG_ERROR), transaction.atomic():
+            self.bookmark.tags.add(self.foreign_tag)
+        self.bookmark.category = self.foreign_category
+        with self.assertRaisesMessage(ValidationError, 'The owner of an existing record cannot change.'):
+            self.bookmark.save(update_fields=['category'])
+
+    def test_owners_cannot_be_reassigned_through_model_save(self):
+        for record in [self.bookmark, self.category, self.tag]:
+            with self.subTest(model=type(record).__name__):
+                record.owner = self.other
+                with self.assertRaisesMessage(ValidationError, 'The owner of an existing record cannot change.'):
+                    record.save()
+                record.refresh_from_db()
+                self.assertEqual(record.owner, self.owner)
+
 
 class LabelTests(TestCase):
     @classmethod

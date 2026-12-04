@@ -1,10 +1,27 @@
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import PasswordChangeForm, UserCreationForm
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import F
 
 User = get_user_model()
+DUPLICATE_USERNAME = 'A user with that username already exists.'
+
+
+def save_account(form):
+    if not form.is_valid():
+        return None
+    try:
+        with transaction.atomic():
+            return form.save()
+    except IntegrityError:
+        # Another request can claim the name after the form validates.
+        username = form.cleaned_data['username']
+        conflict = User.objects.filter(username__iexact=username).exclude(pk=form.instance.pk)
+        if not conflict.exists():
+            raise
+        form.add_error('username', DUPLICATE_USERNAME)
+        return None
 
 
 class RegisterForm(UserCreationForm):
@@ -24,7 +41,7 @@ class MeForm(forms.ModelForm):
         username = self.cleaned_data['username']
         taken = User.objects.filter(username__iexact=username).exclude(pk=self.instance.pk)
         if taken.exists():
-            raise forms.ValidationError('A user with that username already exists.')
+            raise forms.ValidationError(DUPLICATE_USERNAME)
         return username
 
     def save(self, commit=True):

@@ -69,3 +69,9 @@ erDiagram
 `category_id` is nullable. Deleting a category sets it to null on affected bookmarks. Deleting a tag removes its join rows, and deleting a bookmark preserves its category and tags. Category and tag names are unique per owner under the database’s case-insensitive name constraint. The bookmark-tag pair is unique.
 
 The bookmark list loads categories with a join and tags with a batched lookup. The dashboard computes counts in the database and fetches only the six most recent bookmarks. The owner and creation-time index supports the default listing, while text search uses case-insensitive substring matching within the owner’s collection.
+
+Normal bookmark saves validate category ownership. Tag additions through either side of the relationship validate the persisted owners. The model and admin keep ownership fixed after an object is created. Use the bookmark forms or call `full_clean()` for field-level validation in scripts. Bulk ORM operations and direct SQL bypass model save methods and relationship signals, so data migrations using them must check the same ownership rules. [Django model validation](https://docs.djangoproject.com/en/6.0/ref/models/instances/#validating-objects)
+
+SQLite's `LOWER(username)` unique index backs the registration and profile checks and resolves concurrent claims to a username. The comparison follows SQLite's built-in case handling. A separate expiry index supports pruning token revocations.
+
+Production workers share Redis rate-limit counters. Each increment and its initial expiry are set in a single atomic operation. The app accepts forwarded client addresses only through configured trusted network hops. Local development uses a process-local cache. [Redis counter pattern](https://redis.io/docs/latest/commands/incr/#pattern-rate-limiter) · [Django cache behavior](https://docs.djangoproject.com/en/6.0/topics/cache/#local-memory-caching)

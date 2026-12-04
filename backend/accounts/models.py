@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.db.models.functions import Lower
 
 
 class User(AbstractUser):
@@ -19,6 +20,14 @@ class User(AbstractUser):
     # Goes up by one when the password changes, so every old token stops working.
     token_version = models.PositiveIntegerField(default=0)
 
+    class Meta(AbstractUser.Meta):
+        constraints = [
+            models.UniqueConstraint(
+                Lower('username'), name='accounts_user_username_ci_unique',
+                violation_error_message='A user with that username already exists.',
+            ),
+        ]
+
 
 class BlacklistedToken(models.Model):
     # A token that was logged out or already used. It must never work again.
@@ -26,7 +35,7 @@ class BlacklistedToken(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='blacklisted_tokens'
     )
-    expires_at = models.DateTimeField()
+    expires_at = models.DateTimeField(db_index=True)
     blacklisted_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

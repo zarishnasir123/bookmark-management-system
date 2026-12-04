@@ -115,7 +115,10 @@ The API tables below use the original API SRS numbering. The browser templates i
 | Topic | Tests |
 |---|---|
 | Login tokens: expired, forged, unsigned, the wrong kind, used twice | `accounts/tests/test_tokens.py` |
-| Logging out never cancels someone else's token | `test_logout.py`: `test_someone_elses_refresh_token_is_not_cancelled` |
+| Token pairing, atomic logout, expired access recovery, and invalid refresh tokens | `accounts/tests/test_logout.py` |
+| Database username uniqueness, competing validated forms, and expired-token cleanup | `accounts/tests/test_account_integrity.py` |
+| Proxy client identity, Redis counters, and Redis failure handling | `core/test_rate_limits.py` |
+| Bookmark and label ownership in admin, direct saves, and tag updates | `test_admin.py`, `test_models.py` |
 | Too many tries (login, register, password change, public pages) | `test_login.py`, `test_register.py`, `test_password_change.py`: `test_too_many_tries...`. `test_public.py`: `PublicRateLimitTests` |
 | `is_public` takes only `true` or `false` | `test_public.py`: `test_only_true_or_false_is_accepted` |
 | Safe headers on every answer | `test_api_rules.py`: `test_every_answer_is_json_with_safe_headers` |

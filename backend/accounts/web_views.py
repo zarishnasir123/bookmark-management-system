@@ -8,7 +8,7 @@ from django.views.decorators.http import require_http_methods
 
 from core.ratelimit import too_many_tries
 
-from .forms import AccountPasswordChangeForm, MeForm, RegisterForm
+from .forms import AccountPasswordChangeForm, MeForm, RegisterForm, save_account
 
 TOO_MANY_TRIES = 'Too many tries. Wait a minute and try again.'
 
@@ -37,8 +37,7 @@ def register(request):
         return render(request, 'core/auth.html', context, status=429)
 
     form = RegisterForm(request.POST if request.method == 'POST' else None)
-    if request.method == 'POST' and form.is_valid():
-        form.save()
+    if request.method == 'POST' and save_account(form) is not None:
         messages.success(request, 'Account created. Log in to open your collection.')
         return redirect('site:login')
     return render(request, 'core/auth.html', {**context, 'form': form})
@@ -49,8 +48,7 @@ def register(request):
 @require_http_methods(['GET', 'POST', 'HEAD'])
 def profile(request):
     form = MeForm(request.POST if request.method == 'POST' else None, instance=request.user)
-    if request.method == 'POST' and form.is_valid():
-        form.save()
+    if request.method == 'POST' and save_account(form) is not None:
         messages.success(request, 'Account settings saved.')
         return redirect('site:profile')
     return render(request, 'core/account_form.html', {
