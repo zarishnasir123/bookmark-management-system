@@ -1,3 +1,4 @@
+from django import forms
 from django.contrib import admin
 from django.db.models import Count
 
@@ -12,6 +13,9 @@ class OwnedLabelAdmin(admin.ModelAdmin):
 
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(bookmark_count=Count('bookmarks'))
+
+    def get_readonly_fields(self, request, obj=None):
+        return ('owner',) if obj is not None else ()
 
     @admin.display(description='Bookmarks', ordering='bookmark_count')
     def bookmark_count(self, obj):
@@ -28,8 +32,23 @@ class TagAdmin(OwnedLabelAdmin):
     pass
 
 
+class BookmarkAdminForm(forms.ModelForm):
+    class Meta:
+        model = Bookmark
+        fields = '__all__'
+
+    def clean(self):
+        cleaned = super().clean()
+        owner = cleaned.get('owner')
+        tags = cleaned.get('tags')
+        if owner and tags is not None and tags.exclude(owner=owner).exists():
+            self.add_error('tags', 'Choose tags belonging to the bookmark owner.')
+        return cleaned
+
+
 @admin.register(Bookmark)
 class BookmarkAdmin(admin.ModelAdmin):
+    form = BookmarkAdminForm
     list_display = ['title', 'owner', 'category', 'is_favorite', 'is_public', 'created_at']
     list_filter = ['is_favorite', 'is_public', 'created_at', 'owner']
     search_fields = ['title', 'url', 'notes', 'owner__username']

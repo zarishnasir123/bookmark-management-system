@@ -13,8 +13,8 @@ urlpatterns = [
     path('api/', include('core.urls')),
     path('api/auth/', include('accounts.urls')),
     path('api/', include('bookmarks.urls')),
+    path('', include('core.web_urls')),
 ]
 
-# Answer errors with JSON instead of HTML pages.
 handler404 = 'core.views.not_found'
 handler500 = 'core.views.server_error'

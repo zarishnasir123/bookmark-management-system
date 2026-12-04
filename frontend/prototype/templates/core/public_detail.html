@@ -1,0 +1,22 @@
+{% extends "core/layouts/public.html" %}
+
+{% block title %}{{ bookmark.title }} · BookMark{% endblock %}
+
+{% block content %}
+  <section class="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+    <a class="text-sm font-semibold text-brand-700 underline" href="{% url 'site:explore' %}">Back to Explore</a>
+    <article class="card mt-5 space-y-6 p-6">
+      <header>
+        <h1 class="text-3xl font-bold wrap-anywhere text-sage-900">{{ bookmark.title }}</h1>
+        <p class="mt-2 text-sm text-sage-600">Shared by {{ bookmark.owner.username }}{% if bookmark.shared_at %} on {{ bookmark.shared_at|date:"M j, Y" }}{% endif %}</p>
+      </header>
+      {% include "core/partials/bookmark_link.html" %}
+      {% if bookmark.notes %}
+        <section>
+          <h2 class="font-semibold text-sage-900">Notes</h2>
+          <p class="mt-2 whitespace-pre-wrap wrap-anywhere">{{ bookmark.notes }}</p>
+        </section>
+      {% endif %}
+    </article>
+  </section>
+{% endblock %}

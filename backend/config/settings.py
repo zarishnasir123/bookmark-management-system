@@ -90,9 +90,7 @@ ROOT_URLCONF = 'config.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        # Our apps answer in JSON, not pages. Only the admin uses templates,
-        # and APP_DIRS below finds them inside Django.
-        'DIRS': [],
+        'DIRS': [BASE_DIR.parent / 'frontend' / 'prototype' / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -123,6 +121,9 @@ DATABASES = {
 # This must be set before the very first migrate.
 
 AUTH_USER_MODEL = 'accounts.User'
+LOGIN_URL = 'site:login'
+LOGIN_REDIRECT_URL = 'site:dashboard'
+LOGOUT_REDIRECT_URL = 'site:home'
 
 
 # Password validation
@@ -161,8 +162,8 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
-# Only the admin has static files, and Django finds them by itself.
-# The frontend's CSS and JavaScript live in frontend/.
+STATICFILES_DIRS = [BASE_DIR.parent / 'frontend' / 'prototype' / 'static']
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 
 # Email

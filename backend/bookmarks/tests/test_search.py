@@ -149,7 +149,7 @@ class SortTests(ApiTestCase):
     def test_favorites_stay_first_in_every_sort(self):
         Bookmark.objects.filter(title='cherry').update(is_favorite=True)
 
-        for sort in ['newest', 'oldest', 'title']:
+        for sort in ['newest', 'oldest', 'updated', 'title']:
             with self.subTest(sort=sort):
                 self.assertEqual(titles(self.get(list_url(sort=sort)))[0], 'cherry')
 

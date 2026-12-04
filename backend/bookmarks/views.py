@@ -1,8 +1,6 @@
 from django.contrib.auth.decorators import login_not_required
-from django.db import IntegrityError, transaction
-from django.db.models import Count, Q
-from django.db.models.functions import Lower
 from django.http import HttpResponse, JsonResponse
+from django.views.decorators.cache import never_cache
 
 from core.api import allow_methods, bad_json, form_errors, json_error, paginate, read_json
 from core.ratelimit import too_many_tries
@@ -17,7 +15,7 @@ from .forms import (
     TagForm,
 )
 from .models import Bookmark, Category, Tag
-from .querysets import LABEL_ORDERS, PUBLIC_ORDERS
+from .querysets import LABEL_ORDERS
 from .serializers import (
     bookmark_to_dict,
     category_info,
@@ -25,57 +23,18 @@ from .serializers import (
     tag_info,
     tag_names,
 )
-
-# How many recent bookmarks and top categories the dashboard shows.
-DASHBOARD_SIZE = 6
-
-# Public pages are open to everyone, so one address may ask at most 60 times a minute.
-PUBLIC_LIMIT = 60
-TOO_MANY_REQUESTS = 'Too many requests. Wait a minute and try again.'
-
-
-def find_same_link(user, url):
-    """This user's bookmarks with the same link, with or without a slash at the end."""
-    without_slash = url.rstrip('/')
-    return Bookmark.objects.owned_by(user).filter(url__in=[without_slash, without_slash + '/'])
-
-
-def find_or_make_tags(user, names):
-    """This user's tags with these names, in any case. Missing ones are made."""
-    tags = []
-    for name in names:
-        # Finds "Django" when "django" is sent, and makes a new tag only when none is found.
-        # The _ is "was it made just now?", which we don't need.
-        tag, _ = Tag.objects.get_or_create(owner=user, name__iexact=name, defaults={'name': name})
-        tags.append(tag)
-    return tags
-
-
-def save_bookmark(form, user):
-    """Save the bookmark and its tags together: all or nothing."""
-    with transaction.atomic():
-        bookmark = form.save(commit=False)
-        bookmark.owner = user
-        bookmark.save()
-        # set() adds the new tags and takes off the ones missing from the list.
-        bookmark.tags.set(find_or_make_tags(user, form.cleaned_data['tags']))
-    return bookmark
-
-
-def filtered_bookmarks(user, filters):
-    """This user's bookmarks, with the search, filters, and sort from the address."""
-    bookmarks = Bookmark.objects.owned_by(user).with_relations()
-    if filters['q']:
-        bookmarks = bookmarks.search(filters['q'])
-    if filters['category']:
-        bookmarks = bookmarks.filter(category=filters['category'])
-    if filters['tag']:
-        bookmarks = bookmarks.filter(tags__name__iexact=filters['tag'])
-    if filters['visibility'] == 'private':
-        bookmarks = bookmarks.filter(is_public=False)
-    if filters['visibility'] == 'public':
-        bookmarks = bookmarks.filter(is_public=True)
-    return bookmarks.sorted_by(filters['sort'])
+from .services import (
+    PUBLIC_LIMIT,
+    TOO_MANY_REQUESTS,
+    dashboard_data,
+    filtered_bookmarks,
+    filtered_public_bookmarks,
+    find_same_link,
+    labels_with_counts,
+    public_bookmarks,
+    save_bookmark,
+    save_label,
+)
 
 
 @allow_methods('GET', 'POST')
@@ -84,7 +43,7 @@ def bookmark_list(request):
         form = BookmarkFilterForm(request.GET, user=request.user)
         if not form.is_valid():
             return form_errors(form)
-        bookmarks = filtered_bookmarks(request.user, form.cleaned_data)
+        bookmarks = filtered_bookmarks(request.user, form.cleaned_data, favorites_first=True)
         page_size = form.cleaned_data['page_size']
         return JsonResponse(paginate(request, bookmarks, bookmark_to_dict, page_size))
 
@@ -99,7 +58,7 @@ def bookmark_list(request):
     # Check before saving, or the new bookmark would find itself.
     already_saved = find_same_link(request.user, form.cleaned_data['url']).exists()
 
-    bookmark = save_bookmark(form, request.user)
+    bookmark = save_bookmark(form, request.user, tags_are_names=True)
 
     answer = bookmark_to_dict(bookmark)
     answer['already_saved'] = already_saved
@@ -142,19 +101,11 @@ def bookmark_detail(request, pk):
     if not form.is_valid():
         return form_errors(form)
 
-    bookmark = save_bookmark(form, request.user)
+    bookmark = save_bookmark(form, request.user, tags_are_names=True)
     return JsonResponse(bookmark_to_dict(bookmark))
 
 
 # Categories and tags work the same way, so the code below is shared by both.
-
-
-def labels_with_counts(model, user):
-    """This user's categories or tags, A to Z, each with its number of bookmarks."""
-    # annotate() counts in the same database query, not one query per label.
-    # Lower(): "api" comes before "Django", whatever the capital letters.
-    labels = model.objects.owned_by(user).annotate(bookmark_count=Count('bookmarks'))
-    return labels.order_by(Lower('name'))
 
 
 def add_used_in(tags, user):
@@ -177,18 +128,6 @@ def add_used_in(tags, user):
 
     for tag in tags:
         tag['used_in'] = sorted(used_in.get(tag['id'], []), key=str.lower)
-
-
-def save_label(label):
-    """Save a category or tag. Returns False if the database finds a duplicate name."""
-    try:
-        # atomic() keeps the database usable after the error.
-        with transaction.atomic():
-            label.save()
-    except IntegrityError:
-        # Two requests at the same moment can both pass the form's check.
-        return False
-    return True
 
 
 def list_labels(request, model, to_dict):
@@ -300,56 +239,21 @@ def unused_tags(request):
 # The dashboard: numbers about your own collection.
 
 
-def dashboard_totals(user):
-    """Every number on the dashboard, counted by the database from this user's data."""
-    bookmarks = Bookmark.objects.owned_by(user)
-    categories = Category.objects.owned_by(user)
-
-    # One query counts all bookmarks and the public ones together.
-    counts = bookmarks.aggregate(all=Count('id'), public=Count('id', filter=Q(is_public=True)))
-
-    return {
-        'bookmarks': counts['all'],
-        'private': counts['all'] - counts['public'],
-        'public': counts['public'],
-        'categories': categories.count(),
-        'tags': Tag.objects.owned_by(user).count(),
-        # distinct(): a bookmark with three tags still counts once.
-        'bookmarks_with_tags': bookmarks.filter(tags__isnull=False).distinct().count(),
-        'categories_with_tags': categories.filter(bookmarks__tags__isnull=False).distinct().count(),
-    }
-
-
 @allow_methods('GET')
 def dashboard(request):
-    user = request.user
-
-    recent = []
-    newest = Bookmark.objects.owned_by(user).with_relations().order_by('-created_at', '-id')
-    for bookmark in newest[:DASHBOARD_SIZE]:
-        recent.append(bookmark_to_dict(bookmark))
-
-    top_categories = []
-    most_used = labels_with_counts(Category, user).order_by('-bookmark_count', Lower('name'))
-    for category in most_used[:DASHBOARD_SIZE]:
-        top_categories.append(category_info(category))
-
+    data = dashboard_data(request.user)
     return JsonResponse({
-        'totals': dashboard_totals(user),
-        'recent': recent,
-        'top_categories': top_categories,
+        'totals': data['totals'],
+        'recent': [bookmark_to_dict(bookmark) for bookmark in data['recent']],
+        'top_categories': [category_info(category) for category in data['top_categories']],
     })
 
 
 # Public sharing: open to everyone, and only for bookmarks their owners made public.
 
 
-def public_bookmarks():
-    """Every public bookmark of every user, with the owner's name in the same query."""
-    return Bookmark.objects.public().select_related('owner')
-
-
 @login_not_required
+@never_cache
 @allow_methods('GET')
 def public_list(request):
     if too_many_tries(request, 'public', limit=PUBLIC_LIMIT):
@@ -360,14 +264,12 @@ def public_list(request):
         return form_errors(form)
     filters = form.cleaned_data
 
-    bookmarks = public_bookmarks()
-    if filters['q']:
-        bookmarks = bookmarks.search(filters['q'])
-    bookmarks = bookmarks.order_by(*PUBLIC_ORDERS[filters['sort']])
+    bookmarks = filtered_public_bookmarks(filters)
     return JsonResponse(paginate(request, bookmarks, public_bookmark_to_dict, filters['page_size']))
 
 
 @login_not_required
+@never_cache
 @allow_methods('GET')
 def public_detail(request, pk):
     if too_many_tries(request, 'public', limit=PUBLIC_LIMIT):

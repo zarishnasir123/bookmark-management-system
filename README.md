@@ -6,25 +6,34 @@ The project has two parts in one repository:
 
 | Folder | What it holds |
 |---|---|
-| `backend/` | A JSON API built with plain Django, with JWT login. |
-| `frontend/` | The app people use. It calls the API. `prototype/` holds the first designed layout. |
+| `backend/` | Django views, SQLite models and migrations, session authentication, and the JSON API. |
+| `frontend/` | Django templates and Tailwind assets for the browser interface. |
 | `docs/design/` | The screen designs. Kept on the owner's computer only, so git ignores this folder. |
 
 ## What the backend does
 
-- **Accounts:** register, log in and out with JWT tokens, change your password, and edit your account.
+- **Accounts:** register, sign in, sign out, change your password, and edit your profile. The browser uses Django sessions and form CSRF tokens. API clients use JWT bearer tokens.
 - **Bookmarks:** save links with a title, notes, one category, and tags. Edit them, delete them, and mark favorites.
 - **Categories and tags:** create, rename, and delete your own. Lists show how many bookmarks use each one.
-- **Search and filters:** search the title, URL, and notes. Filter by category, tag, and visibility. Sort the list and choose the page size.
+- **Search and filters:** search the title, URL, and notes. Combine category, tag, and visibility filters. Sort by newest, oldest, recently updated, or title. The browser shows six bookmarks per page.
 - **Dashboard:** your totals, your newest bookmarks, and your most used categories.
 - **Public sharing:** make a bookmark public so anyone can read it on Explore, and make it private again at any time.
-- **Privacy:** every user only ever sees and changes their own data.
+- **Privacy:** personal collections and management actions are scoped to the signed-in user. Guests can view bookmarks their owners share.
 
-[backend/API.md](backend/API.md) describes every endpoint. [backend/api.http](backend/api.http) has ready requests for the VS Code "REST Client" extension. [backend/TESTS.md](backend/TESTS.md) shows which test checks each rule of the SRS.
+[API reference](backend/API.md) · [Example API requests](backend/api.http) · [Architecture and database diagram](backend/ARCHITECTURE.md) · [Test coverage by requirement](backend/TESTS.md)
 
-## Run the backend
+## Run locally
 
-You need Python 3.12 or newer. The project uses 3.13.
+Use Python 3.12 or newer. Building the browser stylesheet also requires Node.js and npm. The setup was verified with Python 3.13 and Node.js 22.
+
+From the repository root, build the stylesheet.
+
+```powershell
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend run build
+```
+
+Set up Django.
 
 ```powershell
 cd backend
@@ -37,12 +46,20 @@ Copy-Item .env.example .env
 python -c "import secrets; print(secrets.token_urlsafe(50))"
 
 python manage.py migrate
-python manage.py createsuperuser
 python manage.py runserver
 ```
 
-- The API answers at http://127.0.0.1:8000/api/. Try http://127.0.0.1:8000/api/health/ first.
-- The admin is at http://127.0.0.1:8000/admin/.
+- Open [BookMark](http://127.0.0.1:8000/) to register and sign in.
+- Check the [API health endpoint](http://127.0.0.1:8000/api/health/).
+- To use the [Django admin](http://127.0.0.1:8000/admin/), run `python manage.py createsuperuser` in a separate terminal with the same virtual environment active.
+
+## Try a sample workflow
+
+1. Create an account, add a category named `Django`, and create tags named `authentication` and `reference`.
+2. Save [Django's authentication guide](https://docs.djangoproject.com/en/6.1/topics/auth/) with the title `Django authentication` and a note such as `How login sessions work`. Assign the category and both tags.
+3. In **My bookmarks**, search for `sessions` and filter by `Django` and `authentication`. Open the result and verify the notes and tags.
+4. Edit the bookmark and select **Public**. Open its public link in a signed-out window. Uncheck **Public** and reload that link to verify it returns 404.
+5. Delete the category and confirm that the bookmark is still in **My bookmarks**. Use the bookmark's own **Delete** action to remove it.
 
 ## Settings in `backend/.env`
 
@@ -88,14 +105,4 @@ python manage.py check --deploy
 
 A test runs this checklist with online settings too (`backend/config/tests.py`).
 
-## How the backend is organized
-
-```
-backend/
-  config/      settings and the main list of URLs
-  core/        shared API helpers: JSON answers, pages, rate limits, and the health check
-  accounts/    the User model, JWT tokens, register, login, logout, and password change
-  bookmarks/   bookmarks, categories, tags, search, the dashboard, and public sharing
-```
-
-Each app has its own `urls.py`. Its tests are in its `tests` folder or `tests.py`.
+Build the stylesheet, run `python manage.py collectstatic --noinput`, and configure the server to serve the collected files under `/static/`.

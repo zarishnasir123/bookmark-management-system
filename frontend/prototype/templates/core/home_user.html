@@ -1,23 +1,43 @@
 {% extends "core/layouts/app.html" %}
 
-{% block title %}Home · BookMark{% endblock %}
-{% block breadcrumb %}Home{% endblock %}
-{% block eyebrow %}Your personal workspace{% endblock %}
-{% block heading %}A home for your good finds.{% endblock %}
-{% block subheading %}Welcome back, {{ user.username }}. Pick up where curiosity left off.{% endblock %}
-
+{% block title %}Dashboard ? BookMark{% endblock %}
+{% block breadcrumb %}Dashboard{% endblock %}
+{% block heading %}Dashboard{% endblock %}
+{% block subheading %}<p class="mt-2 text-sage-600">Welcome back, {{ user.username }}.</p>{% endblock %}
 {% block actions %}
-  <a href="#" class="btn btn-primary">{% include "core/icons/plus.html" with class="size-4" %} Add bookmark</a>
+  <a href="{% url 'site:bookmark_create' %}" class="btn btn-primary">{% include "core/icons/plus.html" with class="size-4" %} Add bookmark</a>
 {% endblock %}
 
 {% block content %}
-  <div class="card flex flex-col items-center px-6 py-14 text-center">
-    <span class="inline-flex size-12 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
-      {% include "core/icons/bookmark.html" with class="size-6" %}
-    </span>
-    <h2 class="mt-4 text-lg font-semibold text-sage-900">Your collection is empty for now</h2>
-    <p class="mt-2 max-w-md text-sm text-sage-500">
-      Bookmarks you save will show up here, with your notes, categories, and tags.
-    </p>
-  </div>
+  <dl class="grid gap-4 sm:grid-cols-3">
+    <div class="card p-5"><dt class="text-sm text-sage-600">Bookmarks</dt><dd class="mt-2 text-3xl font-bold text-sage-900">{{ totals.bookmarks }}</dd></div>
+    <div class="card p-5"><dt class="text-sm text-sage-600">Categories</dt><dd class="mt-2 text-3xl font-bold text-sage-900">{{ totals.categories }}</dd></div>
+    <div class="card p-5"><dt class="text-sm text-sage-600">Tags</dt><dd class="mt-2 text-3xl font-bold text-sage-900">{{ totals.tags }}</dd></div>
+  </dl>
+  <section class="mt-9">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <h2 class="text-xl font-bold text-sage-900">Recently added</h2>
+      <a class="text-sm font-semibold text-brand-700 underline" href="{% url 'site:bookmarks' %}">View all bookmarks</a>
+    </div>
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      {% for bookmark in recent %}
+        {% include "core/partials/bookmark_card.html" %}
+      {% empty %}
+        <p class="card p-6 md:col-span-2 xl:col-span-3">Your collection is empty. Add a bookmark to get started.</p>
+      {% endfor %}
+    </div>
+  </section>
+  {% if top_categories %}
+    <section class="mt-9">
+      <h2 class="mb-4 text-xl font-bold text-sage-900">Top categories</h2>
+      <ul class="card divide-y divide-sage-200">
+        {% for category in top_categories %}
+          <li class="flex items-center justify-between gap-4 p-4">
+            <a class="font-semibold text-brand-700 wrap-anywhere hover:underline" href="{% url 'site:bookmarks' %}?category={{ category.pk }}">{{ category.name }}</a>
+            <span class="shrink-0 text-sm text-sage-600">{{ category.bookmark_count }} bookmark{{ category.bookmark_count|pluralize }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
 {% endblock %}

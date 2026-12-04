@@ -1,6 +1,8 @@
 from django import forms
 from django.contrib.auth import get_user_model
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.forms import PasswordChangeForm, UserCreationForm
+from django.db import transaction
+from django.db.models import F
 
 User = get_user_model()
 
@@ -24,3 +26,21 @@ class MeForm(forms.ModelForm):
         if taken.exists():
             raise forms.ValidationError('A user with that username already exists.')
         return username
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        if commit:
+            user.save(update_fields=self.Meta.fields)
+        return user
+
+
+class AccountPasswordChangeForm(PasswordChangeForm):
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        if commit:
+            # Changing the password expires other sessions and existing API tokens.
+            with transaction.atomic():
+                user.token_version = F('token_version') + 1
+                user.save(update_fields=['password', 'token_version'])
+                user.refresh_from_db(fields=['token_version'])
+        return user

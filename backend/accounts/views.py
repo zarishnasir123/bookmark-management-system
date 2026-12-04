@@ -1,12 +1,12 @@
 from django.contrib.auth.decorators import login_not_required
-from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm
+from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.models import update_last_login
 from django.http import JsonResponse
 
 from core.api import allow_methods, bad_json, form_errors, json_error, read_json
 from core.ratelimit import too_many_tries
 
-from .forms import MeForm, RegisterForm
+from .forms import AccountPasswordChangeForm, MeForm, RegisterForm
 from .tokens import blacklist, make_tokens, read_token
 
 TOO_MANY_TRIES = 'Too many tries. Wait a minute and try again.'
@@ -123,12 +123,9 @@ def change_password(request):
     if data is None:
         return bad_json()
 
-    form = PasswordChangeForm(request.user, data)
+    form = AccountPasswordChangeForm(request.user, data)
     if not form.is_valid():
         return form_errors(form)
 
-    user = form.save(commit=False)
-    # A new version makes every old token stop working, on every device.
-    user.token_version += 1
-    user.save()
+    user = form.save()
     return JsonResponse(make_tokens(user))

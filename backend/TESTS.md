@@ -1,6 +1,6 @@
 # Tests
 
-The backend has 245 automated tests. This page shows which test checks each rule of the SRS.
+The suite covers the browser app, the API, and the database.
 
 ```powershell
 cd backend
@@ -17,9 +17,17 @@ coverage report
 coverage html    # then open htmlcov/index.html in a browser
 ```
 
-Coverage is 99%. The only lines it reports in `config/settings.py` run while the project starts. `config/tests.py` checks them by starting the project in a new process, and coverage can't see into that process.
+## Browser workflows
 
-Paths below are inside `backend/`. "Frontend" means the backend sends what is needed and the screen does the rest in the frontend phase.
+| Proposal requirement | Automated tests |
+|---|---|
+| FR-01 to FR-03 and FR-15 · Registration, sign-in, sign-out, password change | `accounts/tests/test_web_accounts.py` covers password validation, duplicate registration, session redirects, CSRF, and password changes across sessions and API tokens. |
+| FR-04 to FR-08 · Bookmark CRUD and ownership | `bookmarks/tests/test_web_bookmarks.py` covers form validation, private record isolation, confirmed deletion, and CSRF. |
+| FR-09 and FR-10 · Categories and tags | `test_web_bookmarks.py` covers creating, renaming, and deleting labels, foreign label rejection, and preservation of linked bookmarks. |
+| FR-11 to FR-14 · Search, sorting, pagination, dashboard | `test_web_bookmarks.py` combines search and filters, checks recent update order, verifies page links, and checks user-scoped dashboard totals. |
+| FR-16 · Public sharing | `test_web_bookmarks.py` checks public pages, escaping, private field exclusion, and revocation. |
+
+The API tables below use the original API SRS numbering. The browser templates implement the items marked “Frontend.” Paths are relative to `backend/`.
 
 ## Functional requirements
 
@@ -133,3 +141,12 @@ Each list loads its related data in a fixed number of queries, however many item
 | `GET /api/public/bookmarks/<id>/` | 3 (1 for a guest) |
 
 Two of the queries on every request with a token check the token: whether it was cancelled, and who its user is.
+
+### Browser search sample
+
+A local run used a fresh in-memory SQLite database with 5,000 bookmarks across two accounts. Each account owned eight categories and ten tags. Each bookmark had two tags, and every third bookmark contained the search terms in its notes. The figures include database queries and Django template rendering for a six-bookmark page. Latency is the median of ten warm requests through Django's test client.
+
+| Search | Queries | Median latency |
+|---|---:|---:|
+| Two keywords | 7 | 30.4 ms |
+| Two keywords, category, tag, private visibility, recently updated sort, page two | 8 | 34.8 ms |

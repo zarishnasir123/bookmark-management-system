@@ -1,0 +1,41 @@
+{% extends "core/layouts/app.html" %}
+
+{% block title %}{{ bookmark.title }} · BookMark{% endblock %}
+{% block breadcrumb %}<a href="{% url 'site:bookmarks' %}">My bookmarks</a>{% endblock %}
+{% block heading %}{{ bookmark.title }}{% endblock %}
+{% block actions %}
+  <div class="flex gap-2">
+    <a class="btn btn-secondary" href="{% url 'site:bookmark_edit' bookmark.pk %}">Edit</a>
+    <a class="btn btn-secondary text-red-700" href="{% url 'site:bookmark_delete' bookmark.pk %}">Delete</a>
+  </div>
+{% endblock %}
+
+{% block content %}
+  <article class="card max-w-3xl space-y-6 p-6">
+    {% include "core/partials/bookmark_link.html" %}
+    {% if bookmark.notes %}
+      <section>
+        <h2 class="font-semibold text-sage-900">Notes</h2>
+        <p class="mt-2 whitespace-pre-wrap wrap-anywhere">{{ bookmark.notes }}</p>
+      </section>
+    {% endif %}
+    <dl class="grid gap-4 border-t border-sage-200 pt-5 text-sm sm:grid-cols-2">
+      <div><dt class="font-semibold">Category</dt><dd>{{ bookmark.category|default:"None" }}</dd></div>
+      <div>
+        <dt class="font-semibold">Tags</dt>
+        <dd>{% for tag in bookmark.tags.all %}{{ tag.name }}{% if not forloop.last %}, {% endif %}{% empty %}None{% endfor %}</dd>
+      </div>
+      <div><dt class="font-semibold">Created</dt><dd>{{ bookmark.created_at|date:"M j, Y, H:i" }}</dd></div>
+      <div><dt class="font-semibold">Updated</dt><dd>{{ bookmark.updated_at|date:"M j, Y, H:i" }}</dd></div>
+      <div>
+        <dt class="font-semibold">Visibility</dt>
+        <dd>
+          {% if bookmark.is_public %}
+            <a class="text-brand-700 underline" href="{% url 'site:public_detail' bookmark.pk %}">Public bookmark</a>
+          {% else %}Private{% endif %}
+        </dd>
+      </div>
+      {% if bookmark.is_favorite %}<div><dt class="font-semibold">Favorite</dt><dd>Yes</dd></div>{% endif %}
+    </dl>
+  </article>
+{% endblock %}

@@ -1,0 +1,17 @@
+<article class="card min-w-0 space-y-3 p-5">
+  <div>
+    <h3 class="font-semibold text-sage-900">
+      <a class="wrap-anywhere hover:text-brand-700 hover:underline" href="{% if public %}{% url 'site:public_detail' bookmark.pk %}{% else %}{% url 'site:bookmark_detail' bookmark.pk %}{% endif %}">{{ bookmark.title }}</a>
+    </h3>
+    <p class="mt-1 text-sm wrap-anywhere text-sage-600">{{ bookmark.domain }}</p>
+  </div>
+  {% if bookmark.notes %}<p class="text-sm wrap-anywhere">{{ bookmark.notes|truncatechars:125 }}</p>{% endif %}
+  <p class="text-sm text-sage-600">
+    {% if public %}{{ bookmark.owner.username }}
+    {% else %}
+      {{ bookmark.category|default:"Uncategorized" }} · {{ bookmark.created_at|date:"M j, Y" }} ·
+      {% if bookmark.is_public %}Public{% else %}Private{% endif %}
+      {% if bookmark.is_favorite %} · Favorite{% endif %}
+    {% endif %}
+  </p>
+</article>

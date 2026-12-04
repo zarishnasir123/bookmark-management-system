@@ -19,7 +19,7 @@ class TokenAuthMiddleware:
         return self.get_response(request)
 
     def process_view(self, request, view_func, view_args, view_kwargs):
-        if not request.path.startswith('/api/'):
+        if not request.path_info.startswith('/api/'):
             return None
 
         # On the API only tokens count, never the admin's login session.

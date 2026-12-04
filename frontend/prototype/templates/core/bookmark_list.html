@@ -1,0 +1,32 @@
+{% extends "core/layouts/app.html" %}
+
+{% block title %}My bookmarks · BookMark{% endblock %}
+{% block breadcrumb %}My bookmarks{% endblock %}
+{% block heading %}My bookmarks{% endblock %}
+{% block actions %}<a class="btn btn-primary" href="{% url 'site:bookmark_create' %}">Add bookmark</a>{% endblock %}
+
+{% block content %}
+  <form method="get" class="card flex flex-wrap items-end gap-4 p-5">
+    <div class="form-field w-full md:w-64">{{ form.q.as_field_group }}</div>
+    <div class="form-field">{{ form.category.as_field_group }}</div>
+    <div class="form-field">{{ form.tag.as_field_group }}</div>
+    <div class="form-field">{{ form.visibility.as_field_group }}</div>
+    <div class="form-field">{{ form.sort.as_field_group }}</div>
+    <div class="flex gap-2">
+      <button class="btn btn-primary" type="submit">Apply filters</button>
+      <a class="btn btn-secondary" href="{% url 'site:bookmarks' %}">Clear</a>
+    </div>
+  </form>
+  {% if form.errors %}
+    {{ form.page_size.errors }}
+  {% else %}
+    <div class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      {% for bookmark in page_obj %}
+        {% include "core/partials/bookmark_card.html" %}
+      {% empty %}
+        <p class="card p-6 md:col-span-2 xl:col-span-3">No bookmarks found.</p>
+      {% endfor %}
+    </div>
+    {% include "core/partials/pagination.html" %}
+  {% endif %}
+{% endblock %}

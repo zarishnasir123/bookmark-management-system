@@ -147,7 +147,7 @@ You can add these to the address, alone or together, like `/api/bookmarks/?q=dja
 | `q` | Searches the title, the URL, and the notes, in any case. Every word must be found | Over 100 characters answers `400` |
 | `category` | Only bookmarks in this category (its id) | Someone else's or an unknown id answers `400` |
 | `tag` | Only bookmarks with this tag (its name, in any case) | An unknown name gives an empty list |
-| `sort` | `newest` (the default), `oldest`, or `title` (A to Z). Favorites always come first | Anything else answers `400` |
+| `sort` | `newest` (the default), `oldest`, `updated` (most recently updated), or `title` (A to Z). Favorites always come first | Anything else answers `400` |
 | `visibility` | `all` (the default), `private`, or `public` | Anything else answers `400` |
 | `page_size` | How many per page, from 1 to 50. The default is 10 | `0`, `51`, or `abc` answers `400` |
 | `page` | Which page | A wrong number gives page 1 |
