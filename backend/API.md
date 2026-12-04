@@ -83,13 +83,15 @@ Answer `200`: a new `access` and `refresh`.
 
 ### Log out
 
-`POST /api/auth/logout/` needs the access token in the header, and the refresh token in the body. Both tokens stop working at once.
+`POST /api/auth/logout/` needs the access token in the header and its paired refresh token in the body. Use the two tokens returned by the same login, refresh, or password-change response.
 
 ```json
 {"refresh": "eyJhbGciOi..."}
 ```
 
-Answer `200`: `{"message": "You are logged out."}`
+The endpoint returns `200` with `{"message": "You are logged out."}` after both tokens are revoked. A missing refresh token returns `400`. An invalid, expired, already used, or mismatched token returns `401` and leaves any valid credentials in the request active.
+
+If the access token expired or was issued before token pairing was added, call `POST /api/auth/refresh/` with the current refresh token, then send the replacement pair to logout. Refresh consumes the old refresh token. If the refresh token has expired too, clear the saved credentials on the client.
 
 ### Me
 
@@ -147,7 +149,7 @@ You can add these to the address, alone or together, like `/api/bookmarks/?q=dja
 | `q` | Searches the title, the URL, and the notes, in any case. Every word must be found | Over 100 characters answers `400` |
 | `category` | Only bookmarks in this category (its id) | Someone else's or an unknown id answers `400` |
 | `tag` | Only bookmarks with this tag (its name, in any case) | An unknown name gives an empty list |
-| `sort` | `newest` (the default), `oldest`, or `title` (A to Z). Favorites always come first | Anything else answers `400` |
+| `sort` | `newest` (the default), `oldest`, `updated` (most recently updated), or `title` (A to Z). Favorites always come first | Anything else answers `400` |
 | `visibility` | `all` (the default), `private`, or `public` | Anything else answers `400` |
 | `page_size` | How many per page, from 1 to 50. The default is 10 | `0`, `51`, or `abc` answers `400` |
 | `page` | Which page | A wrong number gives page 1 |

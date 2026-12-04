@@ -75,6 +75,22 @@ class BookmarkForm(forms.ModelForm):
         self.fields['category'].queryset = Category.objects.owned_by(user)
 
 
+class BrowserBookmarkForm(BookmarkForm):
+    notes = forms.CharField(required=False, max_length=NOTES_MAX_LENGTH, widget=forms.Textarea)
+    tags = forms.ModelMultipleChoiceField(
+        queryset=Tag.objects.none(), required=False, widget=forms.CheckboxSelectMultiple,
+    )
+
+    class Meta(BookmarkForm.Meta):
+        fields = [*BookmarkForm.Meta.fields, 'tags']
+        field_classes = {}
+        help_texts = {'is_public': 'Anyone can see the title, link, notes, and your username.'}
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, user=user, **kwargs)
+        self.fields['tags'].queryset = Tag.objects.owned_by(user)
+
+
 class OwnedLabelForm(forms.ModelForm):
     """Shared form for Category and Tag: the name must be new for this user."""
 
@@ -116,10 +132,15 @@ class ListFilterForm(forms.Form):
 
 
 class BookmarkFilterForm(ListFilterForm):
-    SORTS = [('newest', 'Newest first'), ('oldest', 'Oldest first'), ('title', 'Title A to Z')]
-    VISIBILITIES = [('all', 'All'), ('private', 'Only private'), ('public', 'Only public')]
+    SORTS = [
+        ('newest', 'Newest first'), ('oldest', 'Oldest first'),
+        ('updated', 'Recently updated'), ('title', 'Title A to Z'),
+    ]
+    VISIBILITIES = [('all', 'All'), ('private', 'Private'), ('public', 'Public')]
 
-    category = forms.ModelChoiceField(queryset=Category.objects.none(), required=False)
+    category = forms.ModelChoiceField(
+        queryset=Category.objects.none(), required=False, empty_label='All categories',
+    )
     tag = forms.CharField(required=False, max_length=LABEL_NAME_LENGTH)
     # empty_value: the choice to use when the address has none.
     sort = forms.TypedChoiceField(choices=SORTS, required=False, empty_value='newest')
@@ -143,3 +164,13 @@ class PublicFilterForm(ListFilterForm):
     SORTS = [('newest', 'Recently shared'), ('oldest', 'Shared longest ago'), ('title', 'Title A to Z')]
 
     sort = forms.TypedChoiceField(choices=SORTS, required=False, empty_value='newest')
+
+
+class BrowserBookmarkFilterForm(BookmarkFilterForm):
+    q = forms.CharField(label='Search', required=False, max_length=100)
+    tag = forms.ChoiceField(required=False)
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, user=user, **kwargs)
+        names = Tag.objects.owned_by(user).values_list('name', flat=True)
+        self.fields['tag'].choices = [('', 'All tags'), *((name, name) for name in names)]

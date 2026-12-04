@@ -1,5 +1,6 @@
 from django.contrib.auth.decorators import login_not_required
 from django.http import JsonResponse
+from django.views import defaults
 
 from .api import allow_methods
 
@@ -11,8 +12,12 @@ def health(request):
 
 
 def not_found(request, exception):
-    return JsonResponse({'error': 'Not found.'}, status=404)
+    if request.path_info.startswith('/api/'):
+        return JsonResponse({'error': 'Not found.'}, status=404)
+    return defaults.page_not_found(request, exception)
 
 
 def server_error(request):
-    return JsonResponse({'error': 'Something went wrong on the server.'}, status=500)
+    if request.path_info.startswith('/api/'):
+        return JsonResponse({'error': 'Something went wrong on the server.'}, status=500)
+    return defaults.server_error(request)

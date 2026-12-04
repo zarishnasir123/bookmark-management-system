@@ -12,7 +12,9 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 import os
 from datetime import timedelta
+from ipaddress import ip_network
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
@@ -81,6 +83,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     # On /api/ addresses, find the user from the JWT access token.
     'accounts.middleware.TokenAuthMiddleware',
+    'core.ratelimit.RateLimitErrorMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -90,9 +93,7 @@ ROOT_URLCONF = 'config.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        # Our apps answer in JSON, not pages. Only the admin uses templates,
-        # and APP_DIRS below finds them inside Django.
-        'DIRS': [],
+        'DIRS': [BASE_DIR.parent / 'frontend' / 'prototype' / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -123,6 +124,9 @@ DATABASES = {
 # This must be set before the very first migrate.
 
 AUTH_USER_MODEL = 'accounts.User'
+LOGIN_URL = 'site:login'
+LOGIN_REDIRECT_URL = 'site:dashboard'
+LOGOUT_REDIRECT_URL = 'site:home'
 
 
 # Password validation
@@ -161,8 +165,8 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
-# Only the admin has static files, and Django finds them by itself.
-# The frontend's CSS and JavaScript live in frontend/.
+STATICFILES_DIRS = [BASE_DIR.parent / 'frontend' / 'prototype' / 'static']
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 
 # Email
@@ -183,6 +187,28 @@ if DEBUG:
 # How long JWT login tokens work.
 ACCESS_TOKEN_LIFETIME = timedelta(minutes=5)
 REFRESH_TOKEN_LIFETIME = timedelta(days=1)
+
+# Use the same Redis primary and key prefix on every worker in an environment.
+RATE_LIMIT_REDIS_URL = os.environ.get('DJANGO_RATE_LIMIT_REDIS_URL', '').strip()
+if RATE_LIMIT_REDIS_URL:
+    try:
+        redis_url = urlsplit(RATE_LIMIT_REDIS_URL)
+        valid_redis_url = (
+            redis_url.scheme in {'redis', 'rediss'}
+            and bool(redis_url.hostname)
+            and redis_url.port != 0
+        )
+    except ValueError:
+        valid_redis_url = False
+    if not valid_redis_url:
+        raise ImproperlyConfigured('Set DJANGO_RATE_LIMIT_REDIS_URL to a valid Redis URL.')
+RATE_LIMIT_KEY_PREFIX = os.environ.get('DJANGO_RATE_LIMIT_KEY_PREFIX', 'bookmark:rate')
+try:
+    RATE_LIMIT_TRUSTED_PROXIES = tuple(
+        ip_network(value) for value in env_list('DJANGO_TRUSTED_PROXY_NETWORKS')
+    )
+except ValueError as exc:
+    raise ImproperlyConfigured('DJANGO_TRUSTED_PROXY_NETWORKS needs valid IP addresses or CIDRs.') from exc
 
 # Frontend addresses that may call the API. Change them in backend/.env.
 CORS_ALLOWED_ORIGINS = env_list(

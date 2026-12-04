@@ -1,8 +1,7 @@
-{# Sidebar for logged-in pages. On phones, core/js/menu.js slides it in. #}
 <aside id="sidebar"
        class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col overflow-y-auto border-r border-sage-200 bg-white px-4 py-6 transition-transform duration-200 lg:translate-x-0">
   <div class="flex items-start justify-between gap-2">
-    <a href="{% url 'core:home' %}" class="rounded-lg px-1 focus-visible:outline-2 focus-visible:outline-brand-600">
+    <a href="{% url 'site:dashboard' %}" class="rounded-lg px-1 focus-visible:outline-2 focus-visible:outline-brand-600">
       {% include "core/partials/logo.html" %}
     </a>
     <button type="button" class="cursor-pointer rounded-lg p-2 text-sage-500 hover:bg-sage-100 lg:hidden" data-menu-close>
@@ -11,54 +10,47 @@
     </button>
   </div>
 
-  <div class="mt-7 flex items-center gap-3 rounded-xl border border-sage-200 bg-sage-50 p-3">
-    <span class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-brand-100 bg-brand-50 text-sm font-semibold text-brand-700">{{ user.username|first|upper }}</span>
-    <div class="min-w-0 leading-tight">
-      <p class="text-sm font-semibold text-sage-900">My workspace</p>
-      <p class="mt-0.5 text-xs text-sage-500">Personal collection</p>
-    </div>
-  </div>
-
-  {% with current=request.resolver_match.view_name %}
-    <nav class="mt-7" aria-label="Main">
-      <p class="nav-heading">Workspace</p>
-      <ul class="mt-3 space-y-1">
+  {% with current=request.resolver_match.url_name %}
+    <nav class="mt-8" aria-label="Main">
+      <ul class="space-y-1">
         <li>
-          <a href="{% url 'core:home' %}"
-             class="{% if current == 'core:home' %}nav-link-active{% else %}nav-link{% endif %}"
-             {% if current == 'core:home' %}aria-current="page"{% endif %}>
+          <a href="{% url 'site:dashboard' %}" class="{% if current == 'dashboard' %}nav-link-active{% else %}nav-link{% endif %}"
+             {% if current == 'dashboard' %}aria-current="page"{% endif %}>
             {% include "core/icons/layout-grid.html" %} Dashboard
           </a>
         </li>
-        <li><a href="#" class="nav-link">{% include "core/icons/bookmark.html" %} My bookmarks</a></li>
-        <li><a href="#" class="nav-link">{% include "core/icons/folder.html" %} Categories</a></li>
-        <li><a href="#" class="nav-link">{% include "core/icons/tag.html" %} Tags</a></li>
-        <li><a href="#" class="nav-link">{% include "core/icons/globe.html" %} Explore public</a></li>
+        <li>
+          <a href="{% url 'site:bookmarks' %}" class="{% if current == 'bookmarks' %}nav-link-active{% else %}nav-link{% endif %}"
+             {% if current == 'bookmarks' %}aria-current="page"{% endif %}>
+            {% include "core/icons/bookmark.html" %} My bookmarks
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'site:categories' %}" class="{% if current == 'categories' %}nav-link-active{% else %}nav-link{% endif %}"
+             {% if current == 'categories' %}aria-current="page"{% endif %}>
+            {% include "core/icons/folder.html" %} Categories
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'site:tags' %}" class="{% if current == 'tags' %}nav-link-active{% else %}nav-link{% endif %}"
+             {% if current == 'tags' %}aria-current="page"{% endif %}>
+            {% include "core/icons/tag.html" %} Tags
+          </a>
+        </li>
+        <li><a href="{% url 'site:explore' %}" class="nav-link">{% include "core/icons/globe.html" %} Explore public</a></li>
       </ul>
     </nav>
   {% endwith %}
 
-  <div class="mt-8">
-    <p class="nav-heading">My categories</p>
-    <p class="mt-3 px-3 text-sm text-sage-400">No categories yet.</p>
-  </div>
-
   <div class="mt-auto pt-8">
-    <div class="rounded-xl bg-brand-50 p-4">
-      {% include "core/icons/book-open.html" with class="size-5 text-brand-600" %}
-      <p class="mt-3 text-sm font-semibold text-brand-800">Save a little context.</p>
-      <p class="mt-1 text-xs leading-relaxed text-sage-600">A short note today makes a saved link useful tomorrow.</p>
-    </div>
-
-    <a href="#" class="nav-link mt-4">{% include "core/icons/sliders.html" %} Account settings</a>
-
+    <a href="{% url 'site:profile' %}" class="nav-link">{% include "core/icons/sliders.html" %} Account settings</a>
     <div class="mt-4 flex items-center gap-3 border-t border-sage-200 pt-4">
       <span class="avatar">{{ user.username|first|upper }}</span>
-      <div class="min-w-0 flex-1 leading-tight">
-        <p class="truncate text-sm font-semibold text-sage-900">{{ user.username }}</p>
-        <p class="mt-0.5 text-xs text-sage-500">Personal account</p>
-      </div>
-      <a href="#" class="text-xs font-medium text-sage-500 hover:text-sage-900">Log out</a>
+      <p class="min-w-0 flex-1 truncate text-sm font-semibold text-sage-900">{{ user.username }}</p>
+      <form method="post" action="{% url 'site:logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="cursor-pointer text-sm font-medium text-sage-600 hover:underline">Log out</button>
+      </form>
     </div>
   </div>
 </aside>

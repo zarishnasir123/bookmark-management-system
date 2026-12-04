@@ -88,7 +88,7 @@ class SaveTagsTests(ApiTestCase):
 
     def test_bookmark_and_tags_are_saved_together(self):
         # If saving the tags fails, the bookmark must not stay saved without them.
-        with patch('bookmarks.views.find_or_make_tags', side_effect=RuntimeError('tags failed')):
+        with patch('bookmarks.services.find_or_make_tags', side_effect=RuntimeError('tags failed')):
             # assertLogs keeps the expected error message out of the test output.
             with self.assertLogs('django.request', level='ERROR'):
                 with self.assertRaises(RuntimeError):

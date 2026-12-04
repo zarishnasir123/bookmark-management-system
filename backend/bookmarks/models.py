@@ -3,9 +3,11 @@ from urllib.parse import urlsplit
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
-from django.db import models
+from django.db import models, router
 from django.db.models import Q
 from django.db.models.functions import Lower
+from django.db.models.signals import m2m_changed
+from django.dispatch import receiver
 from django.utils import timezone
 
 from .querysets import BookmarkQuerySet, OwnedQuerySet
@@ -17,6 +19,16 @@ LABEL_NAME_LENGTH = 50
 
 # The longest notes a bookmark can have. The API form checks it, so no migration is needed.
 NOTES_MAX_LENGTH = 5000
+OWNER_FIELDS = {'owner', 'owner_id'}
+CATEGORY_FIELDS = {'category', 'category_id'}
+
+
+def validate_unchanged_owner(instance, using):
+    if instance.pk is None:
+        return
+    stored = type(instance)._base_manager.using(using).filter(pk=instance.pk)
+    if stored.exclude(owner_id=instance.owner_id).exists():
+        raise ValidationError({'owner': 'The owner of an existing record cannot change.'})
 
 
 class OwnedLabel(models.Model):
@@ -42,6 +54,13 @@ class OwnedLabel(models.Model):
 
     def __str__(self):
         return self.name
+
+    def save(self, **kwargs):
+        fields = kwargs.get('update_fields')
+        if fields is None or OWNER_FIELDS.intersection(fields):
+            using = kwargs.get('using') or router.db_for_write(type(self), instance=self)
+            validate_unchanged_owner(self, using)
+        super().save(**kwargs)
 
 
 class Category(OwnedLabel):
@@ -103,22 +122,45 @@ class Bookmark(models.Model):
         return self.title
 
     def save(self, **kwargs):
+        update_fields = kwargs.get('update_fields')
+        if update_fields is None or (OWNER_FIELDS | CATEGORY_FIELDS).intersection(update_fields):
+            using = kwargs.get('using') or router.db_for_write(type(self), instance=self)
+            validate_unchanged_owner(self, using)
+            if update_fields is None or CATEGORY_FIELDS.intersection(update_fields):
+                self.validate_category_owner(using)
+
         if self.is_public and self.shared_at is None:
             self.shared_at = timezone.now()
         if not self.is_public:
             self.shared_at = None
 
         # When only some fields are saved, save shared_at together with is_public.
-        update_fields = kwargs.get('update_fields')
         if update_fields is not None and 'is_public' in update_fields:
             kwargs['update_fields'] = list(update_fields) + ['shared_at']
         super().save(**kwargs)
 
     def clean(self):
         super().clean()
-        if self.category_id and self.owner_id and self.category.owner_id != self.owner_id:
+        self.validate_category_owner(self._state.db)
+
+    def validate_category_owner(self, using):
+        if self.category_id is None or self.owner_id is None:
+            return
+        category = Category.objects.using(using).filter(pk=self.category_id)
+        if category.exclude(owner_id=self.owner_id).exists():
             raise ValidationError({'category': 'Choose one of your own categories.'})
 
     @property
     def domain(self):
         return urlsplit(self.url).hostname or ''
+
+
+@receiver(m2m_changed, sender=Bookmark.tags.through)
+def validate_tag_owners(sender, instance, action, model, pk_set, using, **kwargs):
+    if action != 'pre_add' or not pk_set:
+        return
+    source = type(instance)._base_manager.using(using)
+    owner_id = source.values_list('owner_id', flat=True).get(pk=instance.pk)
+    targets = model._base_manager.using(using).filter(pk__in=pk_set)
+    if targets.exclude(owner_id=owner_id).exists():
+        raise ValidationError({'tags': 'Choose tags belonging to the bookmark owner.'})

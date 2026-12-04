@@ -509,7 +509,7 @@ Content-Type: application/json
   "refresh": "{{login.response.body.$.refresh}}"
 }
 
-### Log out (both tokens stop working)
+### Log out with the access and refresh tokens from the same response
 POST {{base}}/auth/logout/
 Authorization: Bearer {{login.response.body.$.access}}
 Content-Type: application/json

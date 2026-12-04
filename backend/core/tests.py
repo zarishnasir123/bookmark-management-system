@@ -1,3 +1,4 @@
+from django.contrib.auth import get_user_model
 from django.test import Client, RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
@@ -25,6 +26,12 @@ class HealthTests(TestCase):
 
         # 405 means the request reached our view. A CSRF block would be 403.
         self.assertEqual(response.status_code, 405)
+
+    def test_api_rejects_browser_only_authentication_under_a_url_prefix(self):
+        user = get_user_model().objects.create_user(username='reader')
+        self.client.force_login(user)
+        response = self.client.get(reverse('accounts:me'), SCRIPT_NAME='/workspace')
+        self.assertEqual(response.status_code, 401)
 
 
 class ErrorTests(TestCase):

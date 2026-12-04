@@ -1,0 +1,21 @@
+{% extends "core/layouts/app.html" %}
+
+{% block title %}{{ heading }} · BookMark{% endblock %}
+{% block breadcrumb %}{{ heading }}{% endblock %}
+{% block heading %}{{ heading }}{% endblock %}
+
+{% block content %}
+  <form method="post" class="card max-w-xl space-y-5 p-6">
+    {% if rate_limit_error %}<p role="alert" class="text-red-700">{{ rate_limit_error }}</p>{% endif %}
+    {% csrf_token %}
+    {% include "core/partials/form_fields.html" %}
+    <div class="flex flex-wrap gap-3">
+      <button class="btn btn-primary" type="submit">{{ submit_label }}</button>
+      {% if request.resolver_match.url_name == "profile" %}
+        <a class="btn btn-secondary" href="{% url 'site:password_change' %}">Change password</a>
+      {% else %}
+        <a class="btn btn-secondary" href="{% url 'site:profile' %}">Cancel</a>
+      {% endif %}
+    </div>
+  </form>
+{% endblock %}

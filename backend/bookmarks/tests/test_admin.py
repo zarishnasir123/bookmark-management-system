@@ -47,3 +47,13 @@ class AdminPagesTests(TestCase):
 
                 self.assertEqual(response.status_code, 200)
                 self.assertContains(response, str(thing))
+
+    def test_a_bookmark_can_only_use_its_owners_tags_in_the_admin(self):
+        other_tag = make_tag(make_user('another'), 'private tag')
+        url = reverse('admin:bookmarks_bookmark_change', args=[self.bookmark.pk])
+        response = self.client.post(url, {
+            'owner': self.bookmark.owner_id, 'title': self.bookmark.title, 'url': self.bookmark.url,
+            'category': self.category.pk, 'tags': [other_tag.pk],
+        })
+        self.assertContains(response, 'Choose tags belonging to the bookmark owner.')
+        self.assertEqual(list(self.bookmark.tags.all()), [self.tag])

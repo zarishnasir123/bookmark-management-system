@@ -1,0 +1,20 @@
+{% extends "core/layouts/app.html" %}
+
+{% block title %}{% if bookmark.pk %}Edit bookmark{% else %}Add bookmark{% endif %} · BookMark{% endblock %}
+{% block breadcrumb %}<a href="{% url 'site:bookmarks' %}">My bookmarks</a>{% endblock %}
+{% block heading %}{% if bookmark.pk %}Edit bookmark{% else %}Add bookmark{% endif %}{% endblock %}
+
+{% block content %}
+  <form method="post" class="card max-w-2xl space-y-5 p-6">
+    {% csrf_token %}
+    {% include "core/partials/form_fields.html" %}
+    <p class="text-sm text-sage-600">
+      Manage your <a class="text-brand-700 underline" href="{% url 'site:categories' %}">categories</a> and
+      <a class="text-brand-700 underline" href="{% url 'site:tags' %}">tags</a>.
+    </p>
+    <div class="flex flex-wrap gap-3">
+      <button class="btn btn-primary" type="submit">Save bookmark</button>
+      <a class="btn btn-secondary" href="{% if bookmark.pk %}{% url 'site:bookmark_detail' bookmark.pk %}{% else %}{% url 'site:bookmarks' %}{% endif %}">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

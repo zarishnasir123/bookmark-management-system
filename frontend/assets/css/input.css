@@ -48,6 +48,28 @@
   For one-off styling, we put Tailwind classes straight in the HTML.
 */
 @layer components {
+  .form-field :is(label, legend) {
+    @apply text-sm font-semibold text-sage-800;
+  }
+  .form-field :is(input:not([type=checkbox]), textarea, select) {
+    @apply mt-1 block w-full rounded-lg border-sage-300 text-sage-900 focus:border-brand-600 focus:ring-brand-600;
+  }
+  .form-field input[type=checkbox] {
+    @apply rounded border-sage-300 text-brand-600 focus:ring-brand-600;
+  }
+  .form-field fieldset > div {
+    @apply mt-2 flex flex-wrap gap-x-4 gap-y-2;
+  }
+  .form-field .helptext {
+    @apply mt-1 text-sm text-sage-600;
+  }
+  .form-field .helptext ul {
+    @apply ml-5 list-disc;
+  }
+  .errorlist {
+    @apply mt-1 text-sm font-medium text-red-700;
+  }
+
   .btn {
     @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600;
   }

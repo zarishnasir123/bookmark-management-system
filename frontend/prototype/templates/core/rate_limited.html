@@ -1,0 +1,14 @@
+{% extends "core/layouts/public.html" %}
+
+{% block title %}{% if unavailable %}Service unavailable{% else %}Too many requests{% endif %} · BookMark{% endblock %}
+
+{% block content %}
+  <section class="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+    <h1 class="text-2xl font-bold text-sage-900">{{ error }}</h1>
+    {% if unavailable %}
+      <a class="btn btn-secondary mt-6" href="{% url 'site:home' %}">Back to BookMark</a>
+    {% else %}
+      <a class="btn btn-secondary mt-6" href="{% url 'site:explore' %}">Back to Explore</a>
+    {% endif %}
+  </section>
+{% endblock %}

@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 import jwt
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from .models import BlacklistedToken
@@ -12,7 +13,7 @@ ALGORITHM = 'HS256'
 REQUIRED_FIELDS = ['user_id', 'type', 'jti', 'ver', 'iat', 'exp']
 
 
-def make_token(user, kind):
+def make_token(user, kind, *, jti, refresh_jti=None):
     """Make a signed 'access' or 'refresh' token for this user."""
     if kind == 'access':
         lifetime = settings.ACCESS_TOKEN_LIFETIME
@@ -23,18 +24,21 @@ def make_token(user, kind):
     payload = {
         'user_id': user.pk,
         'type': kind,
-        'jti': uuid.uuid4().hex,
+        'jti': jti,
         'ver': user.token_version,
         'iat': now,
         'exp': now + lifetime,
     }
+    if refresh_jti is not None:
+        payload['refresh_jti'] = refresh_jti
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=ALGORITHM)
 
 
 def make_tokens(user):
+    refresh_jti = uuid.uuid4().hex
     return {
-        'access': make_token(user, 'access'),
-        'refresh': make_token(user, 'refresh'),
+        'access': make_token(user, 'access', jti=uuid.uuid4().hex, refresh_jti=refresh_jti),
+        'refresh': make_token(user, 'refresh', jti=refresh_jti),
     }
 
 
@@ -76,9 +80,40 @@ def blacklist(token):
 
     _, created = BlacklistedToken.objects.get_or_create(
         jti=payload['jti'],
-        defaults={
-            'user_id': payload['user_id'],
-            'expires_at': datetime.fromtimestamp(payload['exp'], tz=UTC),
-        },
+        defaults=revocation_fields(payload),
     )
     return created
+
+
+def revocation_fields(payload):
+    return {
+        'user_id': payload['user_id'],
+        'expires_at': datetime.fromtimestamp(payload['exp'], tz=UTC),
+    }
+
+
+def revoke_token_pair(access_token, refresh_token):
+    access = decode_token(access_token)
+    refresh = decode_token(refresh_token)
+    if access is None or refresh is None:
+        return False
+    if (
+        access['type'] != 'access'
+        or refresh['type'] != 'refresh'
+        or access['user_id'] != refresh['user_id']
+        or access['ver'] != refresh['ver']
+        or access.get('refresh_jti') != refresh['jti']
+    ):
+        return False
+
+    tokens = [BlacklistedToken(jti=payload['jti'], **revocation_fields(payload))
+              for payload in (access, refresh)]
+    try:
+        # A unique JTI lets logout and refresh race without consuming just one token.
+        with transaction.atomic():
+            BlacklistedToken.objects.bulk_create(tokens)
+    except IntegrityError:
+        if BlacklistedToken.objects.filter(jti__in=[token.jti for token in tokens]).exists():
+            return False
+        raise
+    return True

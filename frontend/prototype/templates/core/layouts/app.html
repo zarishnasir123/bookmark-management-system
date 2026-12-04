@@ -32,9 +32,8 @@
 
       <div class="mb-8 flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
         <div class="min-w-0">
-          <p class="eyebrow">{% block eyebrow %}{% endblock %}</p>
-          <h1 class="mt-3 text-3xl font-bold tracking-tight text-sage-900 sm:text-4xl">{% block heading %}{% endblock %}</h1>
-          <p class="mt-3 text-base text-sage-500">{% block subheading %}{% endblock %}</p>
+          <h1 class="text-3xl font-bold tracking-tight wrap-anywhere text-sage-900 sm:text-4xl">{% block heading %}{% endblock %}</h1>
+          {% block subheading %}{% endblock %}
         </div>
         <div class="shrink-0">{% block actions %}{% endblock %}</div>
       </div>
@@ -44,10 +43,6 @@
 
     <footer class="mx-4 flex flex-col gap-2 border-t border-sage-200 py-6 text-xs text-sage-500 sm:mx-6 sm:flex-row sm:items-center sm:justify-between lg:mx-10">
       <span>BookMark Management System</span>
-      <span class="inline-flex items-center gap-1.5">
-        {% include "core/icons/lock.html" with class="size-3.5" %}
-        Your collection. Your control.
-      </span>
     </footer>
   </div>
 {% endblock %}

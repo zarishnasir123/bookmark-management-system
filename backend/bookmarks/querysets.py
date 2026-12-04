@@ -2,10 +2,11 @@ from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Lower
 
-# The ?sort= choices of the bookmarks list. Favorites still come first.
+# The ?sort= choices of the bookmarks list.
 BOOKMARK_ORDERS = {
     'newest': ['-created_at', '-id'],
     'oldest': ['created_at', 'id'],
+    'updated': ['-updated_at', '-id'],
     'title': [Lower('title'), 'id'],
 }
 
@@ -51,5 +52,8 @@ class BookmarkQuerySet(OwnedQuerySet):
             )
         return bookmarks
 
-    def sorted_by(self, sort):
-        return self.order_by('-is_favorite', *BOOKMARK_ORDERS[sort])
+    def sorted_by(self, sort, *, favorites_first=False):
+        ordering = BOOKMARK_ORDERS[sort]
+        if favorites_first:
+            ordering = ['-is_favorite', *ordering]
+        return self.order_by(*ordering)

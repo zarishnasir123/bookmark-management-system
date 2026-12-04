@@ -12,6 +12,7 @@ __pycache__/
 db.sqlite3
 db.sqlite3-journal
 /media/
+/backend/staticfiles/
 
 # Node and Tailwind (app.css is built from frontend/assets/css/input.css)
 node_modules/

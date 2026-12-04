@@ -1,0 +1,33 @@
+{% extends "core/layouts/app.html" %}
+
+{% block title %}{{ heading }} · BookMark{% endblock %}
+{% block breadcrumb %}{{ heading }}{% endblock %}
+{% block heading %}{{ heading }}{% endblock %}
+
+{% block content %}
+  <div class="grid items-start gap-6 xl:grid-cols-[minmax(18rem,2fr)_3fr]">
+    <form method="post" class="card space-y-4 p-6">
+      {% csrf_token %}
+      <h2 class="text-lg font-semibold text-sage-900">{% if label.pk %}Rename{% else %}Add{% endif %} {{ kind }}</h2>
+      {% include "core/partials/form_fields.html" %}
+      <div class="flex gap-3">
+        <button class="btn btn-primary" type="submit">{% if label.pk %}Save name{% else %}Add {{ kind }}{% endif %}</button>
+        {% if label.pk %}<a class="btn btn-secondary" href="{{ list_url }}">Cancel</a>{% endif %}
+      </div>
+    </form>
+    <ul class="card divide-y divide-sage-200">
+      {% for item in items %}
+        <li class="flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
+          <div class="min-w-0 flex-1">
+            <a class="font-semibold text-brand-700 wrap-anywhere hover:underline" href="{% url 'site:bookmarks' %}{% if kind == 'category' %}?category={{ item.pk }}{% else %}?tag={{ item.name|urlencode:'' }}{% endif %}">{{ item.name }}</a>
+            <p class="text-sm text-sage-600">{{ item.bookmark_count }} bookmark{{ item.bookmark_count|pluralize }}</p>
+          </div>
+          <a class="btn btn-secondary" href="{% url edit_view item.pk %}" aria-label="Rename {{ item.name }}">Rename</a>
+          <a class="btn btn-secondary text-red-700" href="{% url delete_view item.pk %}" aria-label="Delete {{ item.name }}">Delete</a>
+        </li>
+      {% empty %}
+        <li class="p-6">No {{ heading|lower }} yet.</li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "core/layouts/app.html" %}
+
+{% block title %}Delete {{ kind }} · BookMark{% endblock %}
+{% block breadcrumb %}Delete {{ kind }}{% endblock %}
+{% block heading %}Delete {{ kind }}?{% endblock %}
+
+{% block content %}
+  <form method="post" class="card max-w-xl space-y-5 p-6">
+    {% csrf_token %}
+    <p>Delete <strong class="wrap-anywhere">{{ item }}</strong>?</p>
+    {% if kind == "bookmark" %}
+      <p class="text-sm text-sage-600">The bookmark and its notes will be permanently deleted.</p>
+    {% else %}
+      <p class="text-sm text-sage-600">The bookmarks using this {{ kind }} will be kept.</p>
+    {% endif %}
+    <div class="flex gap-3">
+      <button class="btn bg-red-700 text-white hover:bg-red-800" type="submit" name="confirm" value="yes">Delete {{ kind }}</button>
+      <a class="btn btn-secondary" href="{{ cancel_url }}">Cancel</a>
+    </div>
+  </form>
+{% endblock %}
