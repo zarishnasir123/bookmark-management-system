@@ -19,6 +19,7 @@ The project has two parts in one repository:
 - **Dashboard:** your totals, your newest bookmarks, and your most used categories.
 - **Public sharing:** make a bookmark public so anyone can read it on Explore, and make it private again at any time.
 - **Privacy:** personal collections and management actions are scoped to the signed-in user. Guests can view bookmarks their owners share.
+- **Appearance:** the browser starts in the device's light or dark mode and remembers your choice when you use the theme button.
 
 [API reference](backend/API.md) · [Example API requests](backend/api.http) · [Architecture and database diagram](backend/ARCHITECTURE.md) · [Test coverage by requirement](backend/TESTS.md)
 
@@ -109,7 +110,7 @@ python manage.py migrate
 python manage.py check --deploy --fail-level WARNING
 ```
 
-The migration reports account IDs for legacy usernames that differ only by case so they can be resolved before the unique index is installed. It also detaches any relationships that link a bookmark to another user's labels while keeping the bookmarks and labels.
+The username migrations report account IDs that collide under the new Unicode matching rule so they can be resolved before the unique index is installed. The label migration detaches relationships that link a bookmark to another user's labels while keeping the bookmarks and labels.
 
 Build the stylesheet, run `python manage.py collectstatic --noinput`, and configure the server to serve the collected files under `/static/`.
 

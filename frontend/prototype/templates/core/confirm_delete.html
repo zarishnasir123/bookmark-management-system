@@ -14,7 +14,7 @@
       <p class="text-sm text-sage-600">The bookmarks using this {{ kind }} will be kept.</p>
     {% endif %}
     <div class="flex gap-3">
-      <button class="btn bg-red-700 text-white hover:bg-red-800" type="submit" name="confirm" value="yes">Delete {{ kind }}</button>
+      <button class="btn btn-danger" type="submit" name="confirm" value="yes">Delete {{ kind }}</button>
       <a class="btn btn-secondary" href="{{ cancel_url }}">Cancel</a>
     </div>
   </form>

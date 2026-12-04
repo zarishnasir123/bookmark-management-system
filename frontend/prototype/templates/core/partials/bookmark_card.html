@@ -1,17 +1,31 @@
-<article class="card min-w-0 space-y-3 p-5">
-  <div>
-    <h3 class="font-semibold text-sage-900">
-      <a class="wrap-anywhere hover:text-brand-700 hover:underline" href="{% if public %}{% url 'site:public_detail' bookmark.pk %}{% else %}{% url 'site:bookmark_detail' bookmark.pk %}{% endif %}">{{ bookmark.title }}</a>
-    </h3>
-    <p class="mt-1 text-sm wrap-anywhere text-sage-600">{{ bookmark.domain }}</p>
+<article class="card bookmark-card">
+  <div class="flex min-w-0 items-center gap-2.5">
+    <span class="source-icon" aria-hidden="true">{{ bookmark.domain|slice:":2"|upper }}</span>
+    <span class="min-w-0 flex-1 truncate text-sm font-semibold text-sage-600" title="{{ bookmark.domain }}">{{ bookmark.domain }}</span>
+    {% if bookmark.is_favorite and not public %}<span class="chip bg-sand-100 text-sand-700">Favorite</span>{% endif %}
   </div>
-  {% if bookmark.notes %}<p class="text-sm wrap-anywhere">{{ bookmark.notes|truncatechars:125 }}</p>{% endif %}
-  <p class="text-sm text-sage-600">
-    {% if public %}{{ bookmark.owner.username }}
+  <h{{ heading_level|default:"2" }} class="text-[1.05rem] leading-tight font-bold tracking-tight text-sage-900">
+    <a class="rounded-sm wrap-anywhere hover:text-brand-700 hover:underline" href="{% if public %}{% url 'site:public_detail' bookmark.pk %}{% else %}{% url 'site:bookmark_detail' bookmark.pk %}{% endif %}">{{ bookmark.title }}</a>
+  </h{{ heading_level|default:"2" }}>
+  {% if bookmark.notes %}<p class="text-sm leading-relaxed wrap-anywhere text-sage-600">{{ bookmark.notes|truncatechars:125 }}</p>{% endif %}
+  {% if not public and bookmark.tags.all %}
+    <div class="flex flex-wrap gap-1.5">
+      {% for tag in bookmark.tags.all|slice:":3" %}
+        <a class="chip hover:underline" href="{% url 'site:bookmarks' %}?tag={{ tag.name|urlencode:'' }}">{{ tag.name }}</a>
+      {% endfor %}
+    </div>
+  {% endif %}
+  <div class="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-2 border-t border-sage-200 pt-3 text-xs font-medium text-sage-600">
+    {% if public %}
+      <span class="min-w-0 wrap-anywhere">Shared by <strong class="font-bold text-sage-800">{{ bookmark.owner.username }}</strong></span>
+      {% if bookmark.shared_at %}<time datetime="{{ bookmark.shared_at|date:'c' }}">{{ bookmark.shared_at|date:"M j, Y" }}</time>{% endif %}
     {% else %}
-      {{ bookmark.category|default:"Uncategorized" }} · {{ bookmark.created_at|date:"M j, Y" }} ·
-      {% if bookmark.is_public %}Public{% else %}Private{% endif %}
-      {% if bookmark.is_favorite %} · Favorite{% endif %}
+      <span class="min-w-0 font-semibold wrap-anywhere">{{ bookmark.category|default:"Uncategorized" }}</span>
+      {% if bookmark.is_public %}
+        <span class="chip chip-public">{% include "core/icons/globe.html" with class="size-3" %} Public</span>
+      {% else %}
+        <span class="chip">{% include "core/icons/lock.html" with class="size-3" %} Private</span>
+      {% endif %}
     {% endif %}
-  </p>
+  </div>
 </article>

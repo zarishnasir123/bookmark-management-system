@@ -1,43 +1,70 @@
 {% extends "core/layouts/app.html" %}
 
-{% block title %}Dashboard ? BookMark{% endblock %}
+{% block title %}Dashboard - BookMark{% endblock %}
 {% block breadcrumb %}Dashboard{% endblock %}
-{% block heading %}Dashboard{% endblock %}
-{% block subheading %}<p class="mt-2 text-sage-600">Welcome back, {{ user.username }}.</p>{% endblock %}
+{% block heading %}Your dashboard{% endblock %}
+{% block subheading %}<p class="mt-2 text-base text-sage-600">Welcome back, <strong class="font-bold text-sage-800">{{ user.username }}</strong>.</p>{% endblock %}
 {% block actions %}
   <a href="{% url 'site:bookmark_create' %}" class="btn btn-primary">{% include "core/icons/plus.html" with class="size-4" %} Add bookmark</a>
 {% endblock %}
 
 {% block content %}
-  <dl class="grid gap-4 sm:grid-cols-3">
-    <div class="card p-5"><dt class="text-sm text-sage-600">Bookmarks</dt><dd class="mt-2 text-3xl font-bold text-sage-900">{{ totals.bookmarks }}</dd></div>
-    <div class="card p-5"><dt class="text-sm text-sage-600">Categories</dt><dd class="mt-2 text-3xl font-bold text-sage-900">{{ totals.categories }}</dd></div>
-    <div class="card p-5"><dt class="text-sm text-sage-600">Tags</dt><dd class="mt-2 text-3xl font-bold text-sage-900">{{ totals.tags }}</dd></div>
+  <dl class="grid gap-3 sm:grid-cols-3 sm:gap-4">
+    <div class="card metric-card metric-card-accent">
+      <dt class="flex items-center gap-2.5 text-sm font-bold text-sage-700">
+        <span class="source-icon">{% include "core/icons/bookmark.html" with class="size-[18px]" %}</span> Bookmarks
+      </dt>
+      <dd class="metric-value">{{ totals.bookmarks }}</dd>
+      <dd class="mt-3 flex flex-wrap gap-2 text-xs font-semibold text-sage-600">
+        <a href="{% url 'site:bookmarks' %}?visibility=public" class="chip chip-public hover:underline">{{ totals.public }} public</a>
+        <a href="{% url 'site:bookmarks' %}?visibility=private" class="chip hover:underline">{{ totals.private }} private</a>
+      </dd>
+    </div>
+    <div class="card metric-card">
+      <dt class="flex items-center gap-2.5 text-sm font-bold text-sage-700">
+        <span class="source-icon">{% include "core/icons/folder.html" with class="size-[18px]" %}</span> Categories
+      </dt>
+      <dd class="metric-value">{{ totals.categories }}</dd>
+      <dd class="mt-3 text-sm"><a class="font-semibold text-brand-700 hover:underline" href="{% url 'site:categories' %}">Manage categories <span aria-hidden="true">&rarr;</span></a></dd>
+    </div>
+    <div class="card metric-card">
+      <dt class="flex items-center gap-2.5 text-sm font-bold text-sage-700">
+        <span class="source-icon">{% include "core/icons/tag.html" with class="size-[18px]" %}</span> Tags
+      </dt>
+      <dd class="metric-value">{{ totals.tags }}</dd>
+      <dd class="mt-3 text-sm"><a class="font-semibold text-brand-700 hover:underline" href="{% url 'site:tags' %}">Manage tags <span aria-hidden="true">&rarr;</span></a></dd>
+    </div>
   </dl>
-  <section class="mt-9">
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <h2 class="text-xl font-bold text-sage-900">Recently added</h2>
-      <a class="text-sm font-semibold text-brand-700 underline" href="{% url 'site:bookmarks' %}">View all bookmarks</a>
-    </div>
-    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      {% for bookmark in recent %}
-        {% include "core/partials/bookmark_card.html" %}
-      {% empty %}
-        <p class="card p-6 md:col-span-2 xl:col-span-3">Your collection is empty. Add a bookmark to get started.</p>
-      {% endfor %}
-    </div>
-  </section>
-  {% if top_categories %}
-    <section class="mt-9">
-      <h2 class="mb-4 text-xl font-bold text-sage-900">Top categories</h2>
-      <ul class="card divide-y divide-sage-200">
-        {% for category in top_categories %}
-          <li class="flex items-center justify-between gap-4 p-4">
-            <a class="font-semibold text-brand-700 wrap-anywhere hover:underline" href="{% url 'site:bookmarks' %}?category={{ category.pk }}">{{ category.name }}</a>
-            <span class="shrink-0 text-sm text-sage-600">{{ category.bookmark_count }} bookmark{{ category.bookmark_count|pluralize }}</span>
-          </li>
+
+  <div class="mt-8 grid items-start gap-7 {% if top_categories %}xl:grid-cols-[minmax(0,1fr)_17rem]{% endif %}">
+    <section>
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-xl font-bold tracking-tight text-sage-900">Recently added</h2>
+        <a class="text-sm font-bold text-brand-700 hover:underline" href="{% url 'site:bookmarks' %}">View all bookmarks <span aria-hidden="true">&rarr;</span></a>
+      </div>
+      <div class="grid gap-4 md:grid-cols-2">
+        {% for bookmark in recent %}
+          {% include "core/partials/bookmark_card.html" with heading_level="3" %}
+        {% empty %}
+          <p class="card p-6 md:col-span-2">Your collection is empty. Add a bookmark to get started.</p>
         {% endfor %}
-      </ul>
+      </div>
     </section>
-  {% endif %}
+    {% if top_categories %}
+      <section>
+        <h2 class="mb-4 text-xl font-bold tracking-tight text-sage-900">Top categories</h2>
+        <ul class="card divide-y divide-sage-200">
+          {% for category in top_categories %}
+            <li>
+              <a class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm hover:bg-sage-100" href="{% url 'site:bookmarks' %}?category={{ category.pk }}">
+                <span class="source-icon size-8" aria-hidden="true">{{ category.name|first|upper }}</span>
+                <span class="min-w-0 flex-1 font-bold wrap-anywhere text-sage-900">{{ category.name }}</span>
+                <span class="chip tabular-nums" aria-label="{{ category.bookmark_count }} bookmarks">{{ category.bookmark_count }}</span>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+  </div>
 {% endblock %}

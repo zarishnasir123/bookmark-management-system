@@ -1,6 +1,5 @@
 {% extends "core/base.html" %}
 {% load static %}
-{# Logged-in layout. Pages fill: title, breadcrumb, eyebrow, heading, subheading, actions, content. #}
 
 {% block scripts %}
   <script src="{% static 'core/js/menu.js' %}" defer></script>
@@ -8,41 +7,34 @@
 
 {% block body %}
   {% include "core/partials/sidebar.html" %}
+  <div id="sidebar-backdrop" class="menu-backdrop fixed inset-0 z-30 bg-black/50 lg:hidden" data-menu-close hidden></div>
 
-  {# Dark layer behind the open sidebar on phones. Clicking it closes the menu. #}
-  <div id="sidebar-backdrop" class="fixed inset-0 z-30 hidden bg-sage-950/40 lg:hidden" data-menu-close></div>
-
-  <div class="flex min-h-screen flex-col lg:pl-64">
-    <header class="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-sage-200 bg-white/95 px-4 backdrop-blur sm:px-6 lg:h-[72px] lg:px-10">
-      <button type="button" class="-ml-2 cursor-pointer rounded-lg p-2 text-sage-600 hover:bg-sage-100 lg:hidden"
-              data-menu-open aria-controls="sidebar" aria-expanded="false">
-        <span class="sr-only">Open menu</span>
-        {% include "core/icons/menu.html" %}
-      </button>
-      <nav aria-label="Breadcrumb" class="min-w-0 flex-1 truncate text-sm">
-        <span class="text-sage-500">Workspace</span>
-        <span class="mx-2 text-sage-300">/</span>
-        <span class="text-sage-800">{% block breadcrumb %}{% endblock %}</span>
-      </nav>
-      <span class="avatar" title="{{ user.username }}">{{ user.username|first|upper }}</span>
+  <div id="workspace-shell" class="flex min-h-screen flex-col lg:pl-60">
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:rounded-lg focus:bg-surface focus:p-3">Skip to content</a>
+    <header class="sticky top-0 z-20 border-b border-sage-200 bg-surface/95 backdrop-blur">
+      <div class="site-width flex h-16 items-center gap-3 sm:h-[68px]">
+        <button type="button" class="icon-button lg:hidden" data-menu-open aria-controls="sidebar" aria-expanded="false" aria-label="Open menu">
+          {% include "core/icons/menu.html" %}
+        </button>
+        <nav aria-label="Breadcrumb" class="min-w-0 flex-1 truncate text-sm">
+          <span class="hidden text-sage-500 sm:inline">Workspace</span>
+          <span class="mx-2 hidden text-sage-400 sm:inline" aria-hidden="true">/</span>
+          <span class="font-semibold text-sage-800">{% block breadcrumb %}{% endblock %}</span>
+        </nav>
+        {% include "core/partials/theme_toggle.html" %}
+      </div>
     </header>
 
-    <main class="flex-1 px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
+    <main id="main-content" class="site-width flex-1 py-7 sm:py-10">
       {% include "core/partials/messages.html" %}
-
-      <div class="mb-8 flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+      <div class="mb-7 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-start sm:justify-between">
         <div class="min-w-0">
-          <h1 class="text-3xl font-bold tracking-tight wrap-anywhere text-sage-900 sm:text-4xl">{% block heading %}{% endblock %}</h1>
+          <h1 class="text-3xl font-extrabold tracking-tight wrap-anywhere text-sage-900 sm:text-[2.625rem] sm:leading-tight">{% block heading %}{% endblock %}</h1>
           {% block subheading %}{% endblock %}
         </div>
-        <div class="shrink-0">{% block actions %}{% endblock %}</div>
+        <div class="empty:hidden sm:pt-1">{% block actions %}{% endblock %}</div>
       </div>
-
       {% block content %}{% endblock %}
     </main>
-
-    <footer class="mx-4 flex flex-col gap-2 border-t border-sage-200 py-6 text-xs text-sage-500 sm:mx-6 sm:flex-row sm:items-center sm:justify-between lg:mx-10">
-      <span>BookMark Management System</span>
-    </footer>
   </div>
 {% endblock %}

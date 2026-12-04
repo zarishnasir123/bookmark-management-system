@@ -1,7 +1,22 @@
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
+from django.contrib.auth.models import UserManager as DjangoUserManager
 from django.db import models
-from django.db.models.functions import Lower
+
+from .usernames import UsernameKey, username_key
+
+
+class UserManager(DjangoUserManager):
+    def matching_username(self, username):
+        return self.alias(normalized_username=UsernameKey('username')).filter(
+            normalized_username=username_key(username),
+        )
+
+    def get_by_natural_key(self, username):
+        return self.matching_username(username).get()
+
+    async def aget_by_natural_key(self, username):
+        return await self.matching_username(username).aget()
 
 
 class User(AbstractUser):
@@ -20,10 +35,12 @@ class User(AbstractUser):
     # Goes up by one when the password changes, so every old token stops working.
     token_version = models.PositiveIntegerField(default=0)
 
+    objects = UserManager()
+
     class Meta(AbstractUser.Meta):
         constraints = [
             models.UniqueConstraint(
-                Lower('username'), name='accounts_user_username_ci_unique',
+                UsernameKey('username'), name='accounts_user_username_unicode_unique',
                 violation_error_message='A user with that username already exists.',
             ),
         ]

@@ -17,7 +17,7 @@ def save_account(form):
     except IntegrityError:
         # Another request can claim the name after the form validates.
         username = form.cleaned_data['username']
-        conflict = User.objects.filter(username__iexact=username).exclude(pk=form.instance.pk)
+        conflict = User.objects.matching_username(username).exclude(pk=form.instance.pk)
         if not conflict.exists():
             raise
         form.add_error('username', DUPLICATE_USERNAME)
@@ -25,11 +25,15 @@ def save_account(form):
 
 
 class RegisterForm(UserCreationForm):
-    # UserCreationForm already checks password1 and password2,
-    # Django's password rules, and taken usernames in any case.
     class Meta(UserCreationForm.Meta):
         model = User
         fields = ['username', 'email']
+
+    def clean_username(self):
+        username = self.cleaned_data['username']
+        if User.objects.matching_username(username).exists():
+            raise forms.ValidationError(DUPLICATE_USERNAME)
+        return username
 
 
 class MeForm(forms.ModelForm):
@@ -39,7 +43,7 @@ class MeForm(forms.ModelForm):
 
     def clean_username(self):
         username = self.cleaned_data['username']
-        taken = User.objects.filter(username__iexact=username).exclude(pk=self.instance.pk)
+        taken = User.objects.matching_username(username).exclude(pk=self.instance.pk)
         if taken.exists():
             raise forms.ValidationError(DUPLICATE_USERNAME)
         return username

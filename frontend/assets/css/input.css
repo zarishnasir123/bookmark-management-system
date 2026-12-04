@@ -1,111 +1,247 @@
-/*
-  The Tailwind file we write.
-  "npm run dev" and "npm run build" turn it into prototype/static/core/css/app.css,
-  which is the file the browser loads. Never edit app.css by hand.
-*/
 @import "tailwindcss";
 @plugin "@tailwindcss/forms";
 
-/*
-  Our design colors, saved once by name.
-  Tailwind turns each one into classes, for example
-  bg-brand-600, text-sage-500, or border-sage-200.
-*/
-@theme {
-  /* The deep green from the screens: buttons, links, the logo */
-  --color-brand-50: #eff7f2;
-  --color-brand-100: #dcede3;
-  --color-brand-200: #bbdbc9;
-  --color-brand-300: #8ec1a6;
-  --color-brand-400: #5ea181;
-  --color-brand-500: #3d8466;
-  --color-brand-600: #1f6b53;
-  --color-brand-700: #1a5a46;
-  --color-brand-800: #184a3a;
-  --color-brand-900: #173d31;
-  --color-brand-950: #0c241c;
-
-  /* Soft green-gray: text, borders, and the page background */
-  --color-sage-50: #f5f8f6;
-  --color-sage-100: #ecf1ee;
-  --color-sage-200: #e0e7e3;
-  --color-sage-300: #c9d4ce;
-  --color-sage-400: #a2b0a8;
-  --color-sage-500: #77877e;
-  --color-sage-600: #5b6b62;
-  --color-sage-700: #44524a;
-  --color-sage-800: #2e3a34;
-  --color-sage-900: #1f2a24;
-  --color-sage-950: #111914;
-
-  /* Warm tone for the round letter avatars */
-  --color-sand-100: #f4ebdf;
-  --color-sand-700: #8a6a48;
+@font-face {
+  font-family: "DM Sans";
+  src: url("../fonts/dm-sans.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
 }
 
-/*
-  A few named styles for things we repeat on many pages.
-  For one-off styling, we put Tailwind classes straight in the HTML.
-*/
+@theme {
+  --font-sans: "DM Sans", "Segoe UI", system-ui, sans-serif;
+  --color-surface: #ffffff;
+  --color-field: #fcfdfa;
+  --color-sage-50: #f5f7f1;
+  --color-sage-100: #ebf0e8;
+  --color-sage-200: #dee6db;
+  --color-sage-300: #cbd7c9;
+  --color-sage-400: #849388;
+  --color-sage-500: #5d7065;
+  --color-sage-600: #52665a;
+  --color-sage-700: #3c5146;
+  --color-sage-800: #283d32;
+  --color-sage-900: #152820;
+  --color-sage-950: #0d1d16;
+  --color-brand-50: #e5f3e7;
+  --color-brand-100: #d8ebdc;
+  --color-brand-200: #acd1b6;
+  --color-brand-500: #3c805a;
+  --color-brand-600: #216748;
+  --color-brand-700: #195a3b;
+  --color-brand-800: #16452f;
+  --color-brand-900: #163b2c;
+  --color-action: #235f44;
+  --color-action-hover: #184b33;
+  --color-action-ink: #ffffff;
+  --color-sand-100: #f0e7d4;
+  --color-sand-700: #765724;
+  --color-danger: #a13036;
+  --color-danger-tint: #fdf0ef;
+  --color-danger-line: #ecc5c4;
+  --color-danger-button: #a12e35;
+  --color-danger-hover: #862329;
+}
+
+:root {
+  color-scheme: light;
+  --card-shadow: 0 1px 2px rgb(19 45 31 / 0.045);
+  --raised-shadow: 0 12px 30px rgb(23 52 37 / 0.08);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-surface: #18241e;
+  --color-field: #151f1a;
+  --color-sage-50: #111a16;
+  --color-sage-100: #202f26;
+  --color-sage-200: #2c4134;
+  --color-sage-300: #465b4d;
+  --color-sage-400: #809588;
+  --color-sage-500: #9bb0a2;
+  --color-sage-600: #a8bcb0;
+  --color-sage-700: #c3d1c7;
+  --color-sage-800: #dfebe2;
+  --color-sage-900: #eff6f0;
+  --color-sage-950: #fbfdfb;
+  --color-brand-50: #213b2c;
+  --color-brand-100: #2b4837;
+  --color-brand-200: #446e53;
+  --color-brand-500: #84bb97;
+  --color-brand-600: #9adbaf;
+  --color-brand-700: #aae9bd;
+  --color-brand-800: #b8edc8;
+  --color-brand-900: #d7f5df;
+  --color-action: #a5e0b5;
+  --color-action-hover: #bef0cb;
+  --color-action-ink: #132e20;
+  --color-sand-100: #382e20;
+  --color-sand-700: #ead2a1;
+  --color-danger: #ffb1b4;
+  --color-danger-tint: #3d2629;
+  --color-danger-line: #64424a;
+  --color-danger-button: #9e353e;
+  --color-danger-hover: #b5434c;
+  --card-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
+  --raised-shadow: 0 12px 30px rgb(0 0 0 / 0.24);
+}
+
+@layer base {
+  :root[data-theme-changing] * {
+    transition: none !important;
+  }
+  html {
+    scrollbar-color: var(--color-sage-300) var(--color-sage-50);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: var(--color-brand-100);
+    color: var(--color-sage-950);
+  }
+}
+
 @layer components {
+  .site-width {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-7 lg:px-10;
+  }
+  .form-field {
+    @apply min-w-0;
+  }
   .form-field :is(label, legend) {
     @apply text-sm font-semibold text-sage-800;
   }
   .form-field :is(input:not([type=checkbox]), textarea, select) {
-    @apply mt-1 block w-full rounded-lg border-sage-300 text-sage-900 focus:border-brand-600 focus:ring-brand-600;
+    @apply mt-1.5 block w-full rounded-xl border-sage-300 bg-field text-sage-900 transition-colors focus:border-brand-600 focus:ring-brand-600;
+  }
+  .form-field :is(input, textarea)::placeholder {
+    color: var(--color-sage-500);
+  }
+  .form-field textarea {
+    @apply min-h-28 resize-y;
   }
   .form-field input[type=checkbox] {
-    @apply rounded border-sage-300 text-brand-600 focus:ring-brand-600;
+    @apply size-4 rounded border-sage-300 bg-field text-brand-600 focus:ring-brand-600;
+    --tw-ring-offset-color: var(--color-surface);
+    appearance: auto;
+    accent-color: var(--color-action);
   }
   .form-field fieldset > div {
-    @apply mt-2 flex flex-wrap gap-x-4 gap-y-2;
+    @apply mt-2 flex flex-wrap gap-x-5 gap-y-2;
   }
   .form-field .helptext {
-    @apply mt-1 text-sm text-sage-600;
+    @apply mt-2 text-sm leading-relaxed text-sage-600;
   }
   .form-field .helptext ul {
     @apply ml-5 list-disc;
   }
   .errorlist {
-    @apply mt-1 text-sm font-medium text-red-700;
+    @apply mt-1.5 text-sm font-medium text-danger;
+  }
+  .form-field [aria-invalid=true] {
+    border-color: var(--color-danger);
   }
 
   .btn {
-    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600;
+    @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-bold whitespace-nowrap transition-colors duration-150;
   }
   .btn-primary {
-    @apply bg-brand-600 text-white shadow-sm hover:bg-brand-700;
+    @apply bg-action text-action-ink hover:bg-action-hover;
+    box-shadow: var(--card-shadow);
   }
   .btn-secondary {
-    @apply border border-sage-200 bg-white text-sage-800 hover:bg-sage-50;
+    @apply border border-sage-200 bg-surface text-sage-800 hover:border-sage-300 hover:bg-sage-100;
   }
-
+  .btn-danger {
+    @apply bg-danger-button text-white hover:bg-danger-hover;
+  }
+  .icon-button {
+    @apply inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-sage-200 bg-surface text-sage-700 transition-colors hover:border-sage-300 hover:bg-sage-100;
+  }
+  .theme-symbol {
+    font: 1.35rem/1 "Segoe UI Symbol", sans-serif;
+  }
+  .theme-symbol-day,
+  :root[data-theme="dark"] .theme-symbol-night {
+    display: none;
+  }
+  :root[data-theme="dark"] .theme-symbol-day {
+    display: inline;
+  }
   .card {
-    @apply rounded-2xl border border-sage-200 bg-white shadow-xs;
+    @apply rounded-2xl border border-sage-200 bg-surface;
+    box-shadow: var(--card-shadow);
+  }
+  .bookmark-card {
+    @apply flex min-w-0 flex-col gap-3.5 p-5 transition-[border-color,box-shadow,transform] duration-200;
+  }
+  .bookmark-card:focus-within {
+    border-color: var(--color-brand-500);
+  }
+  @media (hover: hover) {
+    .bookmark-card:hover {
+      border-color: var(--color-sage-300);
+      box-shadow: var(--raised-shadow);
+      transform: translateY(-2px);
+    }
+  }
+  .source-icon {
+    @apply inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-xs font-extrabold tracking-widest text-brand-700;
+  }
+  .chip {
+    @apply inline-flex max-w-full items-center gap-1.5 rounded-md bg-sage-100 px-2 py-1 text-xs leading-tight font-semibold text-sage-700 wrap-anywhere;
+  }
+  .chip-public {
+    @apply bg-brand-50 text-brand-700;
+  }
+  .metric-card {
+    @apply min-w-0 p-5 sm:p-6;
+  }
+  .metric-card-accent {
+    background: linear-gradient(125deg, var(--color-surface), var(--color-brand-50));
+  }
+  .metric-value {
+    @apply mt-3 block text-4xl leading-none font-bold tracking-tight tabular-nums text-sage-900;
+  }
+  .collection-filters {
+    @apply grid items-end gap-3 p-4 min-[360px]:grid-cols-2 sm:p-5 xl:grid-cols-3;
   }
 
-  /* The small green label above page titles, with a short line before it */
   .eyebrow {
-    @apply flex items-center gap-3 text-xs font-semibold tracking-[0.16em] text-brand-600 uppercase;
+    @apply inline-flex items-center gap-2 text-xs font-extrabold tracking-[0.14em] text-brand-700 uppercase;
   }
   .eyebrow::before {
     content: "";
-    @apply h-px w-5 bg-brand-500;
+    @apply size-1.5 rounded-full bg-brand-500;
   }
-
-  /* Round letter avatar, like the "L" in the screens */
   .avatar {
-    @apply inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-sand-100 text-sm font-semibold text-sand-700;
-  }
-
-  /* Sidebar links */
-  .nav-heading {
-    @apply px-3 text-[11px] font-semibold tracking-[0.14em] text-sage-500 uppercase;
+    @apply inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-sand-100 text-sm font-bold text-sand-700;
   }
   .nav-link {
-    @apply flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sage-600 transition-colors hover:bg-sage-100 hover:text-sage-900 focus-visible:outline-2 focus-visible:outline-brand-600;
+    @apply flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-sage-600 transition-colors hover:bg-sage-100 hover:text-sage-900;
   }
   .nav-link-active {
-    @apply flex items-center gap-3 rounded-lg bg-brand-50 px-3 py-2.5 text-sm font-semibold text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600;
+    @apply bg-brand-50 font-bold text-brand-700 hover:bg-brand-100 hover:text-brand-800;
+  }
+  .workspace-sidebar {
+    border-color: var(--color-sage-200);
+    background: var(--color-surface);
+  }
+  .hero-preview {
+    color-scheme: dark;
+    background: radial-gradient(ellipse at 100% 4%, #315b42, transparent 62%), #172f24;
+    box-shadow: 0 22px 55px rgb(12 35 23 / 0.18);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn, .bookmark-card, .workspace-sidebar, .menu-backdrop {
+      transition: none;
+    }
+    .bookmark-card:hover {
+      transform: none;
+    }
   }
 }

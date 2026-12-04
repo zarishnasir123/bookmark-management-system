@@ -6,13 +6,16 @@
 {% block actions %}
   <div class="flex gap-2">
     <a class="btn btn-secondary" href="{% url 'site:bookmark_edit' bookmark.pk %}">Edit</a>
-    <a class="btn btn-secondary text-red-700" href="{% url 'site:bookmark_delete' bookmark.pk %}">Delete</a>
+    <a class="btn btn-secondary text-danger" href="{% url 'site:bookmark_delete' bookmark.pk %}">Delete</a>
   </div>
 {% endblock %}
 
 {% block content %}
-  <article class="card max-w-3xl space-y-6 p-6">
-    {% include "core/partials/bookmark_link.html" %}
+  <article class="card max-w-3xl space-y-6 p-5 sm:p-7">
+    <div class="flex min-w-0 items-center gap-3">
+      <span class="source-icon" aria-hidden="true">{{ bookmark.domain|slice:":2"|upper }}</span>
+      {% include "core/partials/bookmark_link.html" %}
+    </div>
     {% if bookmark.notes %}
       <section>
         <h2 class="font-semibold text-sage-900">Notes</h2>

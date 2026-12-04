@@ -8,7 +8,7 @@
           <p>{{ message }}</p>
         </div>
       {% elif message.level == DEFAULT_MESSAGE_LEVELS.ERROR %}
-        <div class="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div class="flex items-start gap-3 rounded-xl border border-danger-line bg-danger-tint px-4 py-3 text-sm text-danger">
           {% include "core/icons/info.html" with class="mt-0.5 size-4 shrink-0" %}
           <p>{{ message }}</p>
         </div>
@@ -18,7 +18,7 @@
           <p>{{ message }}</p>
         </div>
       {% else %}
-        <div class="flex items-start gap-3 rounded-xl border border-sage-200 bg-white px-4 py-3 text-sm text-sage-700">
+        <div class="flex items-start gap-3 rounded-xl border border-sage-200 bg-surface px-4 py-3 text-sm text-sage-700">
           {% include "core/icons/info.html" with class="mt-0.5 size-4 shrink-0" %}
           <p>{{ message }}</p>
         </div>

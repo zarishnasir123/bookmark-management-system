@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from accounts.forms import DUPLICATE_USERNAME, MeForm, RegisterForm, save_account
 from accounts.models import BlacklistedToken
+from accounts.tokens import read_token
 
 from .helpers import PASSWORD, AuthTestCase
 
@@ -21,21 +22,44 @@ class AccountIntegrityTests(AuthTestCase):
         with self.assertRaises(IntegrityError), transaction.atomic():
             self.make_user('reader')
 
+    def test_the_database_rejects_unicode_casefold_equivalents(self):
+        for username, variant in [('ÄReader', 'äreader'), ('Straße', 'STRASSE'), ('Café', 'Cafe\u0301')]:
+            with self.subTest(username=username):
+                self.make_user(username)
+                with self.assertRaises(IntegrityError), transaction.atomic():
+                    User.objects.bulk_create([User(username=variant)])
+
+    def test_registration_profile_and_login_share_unicode_matching(self):
+        registered = self.make_user('ÄReader')
+        claim = {'username': 'äreader', 'password1': PASSWORD, 'password2': PASSWORD}
+        duplicate = self.post_json('accounts:register', claim)
+        self.assertEqual(duplicate.status_code, 400)
+        self.assertEqual(duplicate.json()['details']['username'], [DUPLICATE_USERNAME])
+
+        login = self.post_json('accounts:login', {'username': 'äREADER', 'password': PASSWORD})
+        self.assertEqual(login.status_code, 200)
+        self.assertEqual(read_token(login.json()['access'], 'access'), registered)
+
+        other = self.make_user('someone_else')
+        self.assertIsNone(save_account(MeForm({'username': 'äreader'}, instance=other)))
+        other.refresh_from_db()
+        self.assertEqual(other.username, 'someone_else')
+
     def test_two_prevalidated_registrations_cannot_both_claim_a_name(self):
-        first = RegisterForm({'username': 'Reader', 'password1': PASSWORD, 'password2': PASSWORD})
-        second = RegisterForm({'username': 'reader', 'password1': PASSWORD, 'password2': PASSWORD})
+        first = RegisterForm({'username': 'ÄReader', 'password1': PASSWORD, 'password2': PASSWORD})
+        second = RegisterForm({'username': 'äreader', 'password1': PASSWORD, 'password2': PASSWORD})
         self.assertTrue(first.is_valid())
         self.assertTrue(second.is_valid())
         self.assertIsNotNone(save_account(first))
         self.assertIsNone(save_account(second))
         self.assertEqual(second.errors['username'], [DUPLICATE_USERNAME])
-        self.assertEqual(User.objects.filter(username__iexact='reader').count(), 1)
+        self.assertEqual(User.objects.matching_username('äreader').count(), 1)
 
     def test_a_prevalidated_profile_rename_can_lose_to_a_registration(self):
         user = self.make_user('reader')
-        form = MeForm({'username': 'NewName', 'email': 'reader@example.com'}, instance=user)
+        form = MeForm({'username': 'ÄName', 'email': 'reader@example.com'}, instance=user)
         self.assertTrue(form.is_valid())
-        self.make_user('newname')
+        self.make_user('äname')
         self.assertIsNone(save_account(form))
         self.assertEqual(form.errors['username'], [DUPLICATE_USERNAME])
         user.refresh_from_db()

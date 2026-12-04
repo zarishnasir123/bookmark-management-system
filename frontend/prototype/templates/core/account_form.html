@@ -6,7 +6,7 @@
 
 {% block content %}
   <form method="post" class="card max-w-xl space-y-5 p-6">
-    {% if rate_limit_error %}<p role="alert" class="text-red-700">{{ rate_limit_error }}</p>{% endif %}
+    {% if rate_limit_error %}<p role="alert" class="text-danger">{{ rate_limit_error }}</p>{% endif %}
     {% csrf_token %}
     {% include "core/partials/form_fields.html" %}
     <div class="flex flex-wrap gap-3">
