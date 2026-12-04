@@ -47,7 +47,7 @@ Authorization: Bearer <access token>
 
 ### Register
 
-`POST /api/auth/register/` is open to everyone. The email is optional.
+`POST /api/auth/register/` is open to everyone. The email is optional. When supplied, an address is unique across accounts, with case-insensitive matching.
 
 ```json
 {"username": "ali", "email": "ali@example.com", "password1": "...", "password2": "..."}
@@ -101,7 +101,7 @@ If the access token expired or was issued before token pairing was added, call `
 {"id": 1, "username": "ali", "email": "ali@example.com", "date_joined": "2026-12-02T10:00:00+00:00"}
 ```
 
-`PATCH /api/auth/me/` changes your `username` or `email`. Fields you leave out stay the same.
+`PATCH /api/auth/me/` changes your `username` or `email`. Fields you leave out stay the same. The email uniqueness rule also applies to profile changes.
 
 ### Change password
 

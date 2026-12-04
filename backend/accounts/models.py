@@ -3,6 +3,7 @@ from django.contrib.auth.models import AbstractUser
 from django.contrib.auth.models import UserManager as DjangoUserManager
 from django.db import models
 
+from .emails import DUPLICATE_EMAIL, EmailKey, email_key
 from .usernames import UsernameKey, username_key
 
 
@@ -10,6 +11,11 @@ class UserManager(DjangoUserManager):
     def matching_username(self, username):
         return self.alias(normalized_username=UsernameKey('username')).filter(
             normalized_username=username_key(username),
+        )
+
+    def matching_email(self, email):
+        return self.alias(normalized_email=EmailKey('email')).filter(
+            normalized_email=email_key(email),
         )
 
     def get_by_natural_key(self, username):
@@ -20,17 +26,7 @@ class UserManager(DjangoUserManager):
 
 
 class User(AbstractUser):
-    """The user account for this project.
-
-    Right now it is exactly the same as Django's built-in user:
-    username, password, email, first and last name, and so on.
-
-    Why make our own copy on day one?
-    Django advises it for every new project. If we ever need a new
-    field (for example a profile picture), it is one small change here.
-    Switching to a custom user model AFTER the first migrate is very hard,
-    because every table that points to a user would have to change.
-    """
+    """Django user with normalized account identifiers and token revocation state."""
 
     # Goes up by one when the password changes, so every old token stops working.
     token_version = models.PositiveIntegerField(default=0)
@@ -42,6 +38,11 @@ class User(AbstractUser):
             models.UniqueConstraint(
                 UsernameKey('username'), name='accounts_user_username_unicode_unique',
                 violation_error_message='A user with that username already exists.',
+            ),
+            # Empty emails normalize to NULL, so multiple accounts may omit them.
+            models.UniqueConstraint(
+                EmailKey('email'), name='accounts_user_email_unique',
+                violation_error_message=DUPLICATE_EMAIL,
             ),
         ]
 

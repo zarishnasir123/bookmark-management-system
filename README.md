@@ -110,7 +110,7 @@ python manage.py migrate
 python manage.py check --deploy --fail-level WARNING
 ```
 
-The username migrations report account IDs that collide under the new Unicode matching rule so they can be resolved before the unique index is installed. The label migration detaches relationships that link a bookmark to another user's labels while keeping the bookmarks and labels.
+The account migrations report account IDs with conflicting usernames or emails so they can be resolved before a unique index is installed. The label migration detaches relationships that link a bookmark to another user's labels while keeping the bookmarks and labels.
 
 Build the stylesheet, run `python manage.py collectstatic --noinput`, and configure the server to serve the collected files under `/static/`.
 

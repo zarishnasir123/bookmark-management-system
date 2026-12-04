@@ -5,11 +5,13 @@ from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.db import IntegrityError, transaction
+from django.urls import reverse
 from django.utils import timezone
 
+from accounts.emails import DUPLICATE_EMAIL
 from accounts.forms import DUPLICATE_USERNAME, MeForm, RegisterForm, save_account
 from accounts.models import BlacklistedToken
-from accounts.tokens import read_token
+from accounts.tokens import make_tokens, read_token
 
 from .helpers import PASSWORD, AuthTestCase
 
@@ -65,6 +67,55 @@ class AccountIntegrityTests(AuthTestCase):
         user.refresh_from_db()
         self.assertEqual(user.username, 'reader')
         self.assertEqual(user.email, '')
+
+    def test_email_is_optional_and_supplied_emails_are_unique_on_signup(self):
+        passwords = {'password1': PASSWORD, 'password2': PASSWORD}
+        created = self.post_json('accounts:register', {
+            **passwords, 'username': 'reader', 'email': 'reader@example.com',
+        })
+        self.assertEqual(created.status_code, 201)
+
+        duplicate = {**passwords, 'username': 'other', 'email': ' READER@Example.com '}
+        api_response = self.post_json('accounts:register', duplicate)
+        self.assertEqual(api_response.status_code, 400)
+        self.assertEqual(api_response.json()['details']['email'], [DUPLICATE_EMAIL])
+        browser_response = self.client.post(reverse('site:register'), duplicate)
+        self.assertEqual(browser_response.context['form'].errors['email'], [DUPLICATE_EMAIL])
+        self.assertFalse(User.objects.filter(username='other').exists())
+
+        for username in ('no_email_one', 'no_email_two'):
+            response = self.post_json('accounts:register', {**passwords, 'username': username})
+            self.assertEqual(response.status_code, 201)
+        self.assertEqual(User.objects.filter(email='').count(), 2)
+
+    def test_profile_can_reuse_its_email_and_rejects_another_accounts_email(self):
+        user = User.objects.create_user('reader', email='reader@example.com', password=PASSWORD)
+        other = User.objects.create_user('other', email='other@example.com', password=PASSWORD)
+        access = make_tokens(user)['access']
+        updated = self.patch_json('accounts:me', {'email': 'Reader@example.com'}, token=access)
+        self.assertEqual(updated.status_code, 200)
+
+        duplicate = self.patch_json('accounts:me', {'email': other.email}, token=access)
+        self.assertEqual(duplicate.status_code, 400)
+        self.assertEqual(duplicate.json()['details']['email'], [DUPLICATE_EMAIL])
+        user.refresh_from_db()
+        self.assertEqual(user.email, 'Reader@example.com')
+
+    def test_database_rejects_duplicate_email_on_a_direct_insert(self):
+        User.objects.create_user('reader', email='reader@example.com')
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            User.objects.bulk_create([User(username='other', email=' READER@Example.com ')])
+
+    def test_two_prevalidated_signups_cannot_both_claim_the_same_email(self):
+        passwords = {'password1': PASSWORD, 'password2': PASSWORD}
+        first = RegisterForm({**passwords, 'username': 'reader', 'email': 'shared@example.com'})
+        second = RegisterForm({**passwords, 'username': 'other', 'email': 'Shared@example.com'})
+        self.assertTrue(first.is_valid())
+        self.assertTrue(second.is_valid())
+        self.assertIsNotNone(save_account(first))
+        self.assertIsNone(save_account(second))
+        self.assertEqual(second.errors['email'], [DUPLICATE_EMAIL])
+        self.assertEqual(User.objects.matching_email('shared@example.com').count(), 1)
 
     def test_cleanup_removes_only_expired_revocations_and_can_be_repeated(self):
         user = self.make_user()

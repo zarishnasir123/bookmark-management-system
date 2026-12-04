@@ -4,6 +4,8 @@ from django.contrib.auth.forms import PasswordChangeForm, UserCreationForm
 from django.db import IntegrityError, transaction
 from django.db.models import F
 
+from .emails import DUPLICATE_EMAIL
+
 User = get_user_model()
 DUPLICATE_USERNAME = 'A user with that username already exists.'
 
@@ -15,16 +17,29 @@ def save_account(form):
         with transaction.atomic():
             return form.save()
     except IntegrityError:
-        # Another request can claim the name after the form validates.
+        # Another request can claim an identifier after the form validates.
         username = form.cleaned_data['username']
-        conflict = User.objects.matching_username(username).exclude(pk=form.instance.pk)
-        if not conflict.exists():
+        email = form.cleaned_data['email']
+        username_taken = User.objects.matching_username(username).exclude(pk=form.instance.pk).exists()
+        email_taken = email and User.objects.matching_email(email).exclude(pk=form.instance.pk).exists()
+        if not (username_taken or email_taken):
             raise
-        form.add_error('username', DUPLICATE_USERNAME)
+        if username_taken:
+            form.add_error('username', DUPLICATE_USERNAME)
+        if email_taken:
+            form.add_error('email', DUPLICATE_EMAIL)
         return None
 
 
-class RegisterForm(UserCreationForm):
+class UniqueEmailMixin:
+    def clean_email(self):
+        email = self.cleaned_data['email']
+        if email and User.objects.matching_email(email).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError(DUPLICATE_EMAIL)
+        return email
+
+
+class RegisterForm(UniqueEmailMixin, UserCreationForm):
     class Meta(UserCreationForm.Meta):
         model = User
         fields = ['username', 'email']
@@ -36,7 +51,7 @@ class RegisterForm(UserCreationForm):
         return username
 
 
-class MeForm(forms.ModelForm):
+class MeForm(UniqueEmailMixin, forms.ModelForm):
     class Meta:
         model = User
         fields = ['username', 'email']
