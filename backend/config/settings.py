@@ -47,6 +47,9 @@ ALLOWED_HOSTS = env_list('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1')
 if env_bool('DJANGO_HTTPS'):
     # Send http:// visitors to https://.
     SECURE_SSL_REDIRECT = True
+    if env_bool('DJANGO_TRUST_PROXY_HTTPS'):
+        # Enable only behind a proxy that replaces X-Forwarded-Proto.
+        SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     # The admin's login cookies travel over https:// only.
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
@@ -167,6 +170,13 @@ USE_TZ = True
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR.parent / 'frontend' / 'prototype' / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+if env_bool('DJANGO_SERVE_STATIC'):
+    security_middleware = MIDDLEWARE.index('django.middleware.security.SecurityMiddleware')
+    MIDDLEWARE.insert(security_middleware + 1, 'whitenoise.middleware.WhiteNoiseMiddleware')
+    STORAGES = {
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+    }
 
 
 # Email

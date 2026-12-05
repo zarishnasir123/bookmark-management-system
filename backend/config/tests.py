@@ -74,6 +74,27 @@ class StartUpTests(SimpleTestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('core.W001', result.stderr)
 
+    def test_forwarded_https_requires_explicit_proxy_trust(self):
+        script = (
+            'import django; django.setup(); from django.test import Client; '
+            'response = Client().get("/api/health/", headers={"X-Forwarded-Proto": "https"}); '
+            'print(response.status_code)'
+        )
+        for trust_proxy, status in [('False', '301'), ('True', '200')]:
+            with self.subTest(trust_proxy=trust_proxy):
+                result = run_in_new_process(
+                    ['-c', script],
+                    DJANGO_SETTINGS_MODULE='config.settings',
+                    DJANGO_SECRET_KEY=get_random_secret_key(),
+                    DJANGO_DEBUG='False',
+                    DJANGO_HTTPS='True',
+                    DJANGO_TRUST_PROXY_HTTPS=trust_proxy,
+                    DJANGO_SERVE_STATIC='False',
+                    DJANGO_ALLOWED_HOSTS='testserver',
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.strip(), status)
+
     def test_invalid_proxy_network_is_rejected_at_startup(self):
         result = run_in_new_process(
             ['-c', 'import config.settings'], DJANGO_TRUSTED_PROXY_NETWORKS='invalid-network',

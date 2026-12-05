@@ -71,6 +71,8 @@ python manage.py runserver
 | `DJANGO_ALLOWED_HOSTS` | The addresses this server answers to | `localhost,127.0.0.1` |
 | `DJANGO_CORS_ALLOWED_ORIGINS` | The frontend addresses that may call the API | `http://localhost:5173` |
 | `DJANGO_HTTPS` | `True` only online with https://. It turns on secure cookies, the redirect to https://, and HSTS | `False` |
+| `DJANGO_TRUST_PROXY_HTTPS` | Accepts the HTTPS scheme reported by a proxy that replaces `X-Forwarded-Proto` | `True` on alwaysdata |
+| `DJANGO_SERVE_STATIC` | Serves collected assets with WhiteNoise after installing the production requirements | `True` on the hosted demo |
 | `DJANGO_RATE_LIMIT_REDIS_URL` | Redis primary used by every production worker to share rate limits | `rediss://redis.example.com:6379/0` |
 | `DJANGO_RATE_LIMIT_KEY_PREFIX` | Rate-limit key prefix shared by workers in one environment | `bookmark:rate` |
 | `DJANGO_TRUSTED_PROXY_NETWORKS` | Comma-separated addresses or CIDRs of controlled proxies that supply `X-Forwarded-For` | `10.10.0.2/32` |
@@ -94,6 +96,8 @@ coverage report
 ```
 
 ## Before the site goes online
+
+For the free portfolio deployment, follow the [alwaysdata setup](backend/DEPLOY.md).
 
 Put these values in the server's `.env`:
 - `DJANGO_DEBUG=False`;
