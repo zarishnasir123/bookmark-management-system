@@ -1,127 +1,121 @@
 # BookMark Management System
 
-A personal website for saving useful links with notes, categories, and tags, so you can find them again later.
+BookMark is a Django app for saving useful links with notes, categories, and tags. Keep bookmarks in a private collection or share individual links on the public Explore page.
 
-The project has two parts in one repository:
+**[Live demo on alwaysdata](https://zarish-nasir12.alwaysdata.net/)** · [Explore public bookmarks](https://zarish-nasir12.alwaysdata.net/explore/) · [API health](https://zarish-nasir12.alwaysdata.net/api/health/)
 
-| Folder | What it holds |
+## Screenshots
+
+The screenshots show the app with sample data from an isolated local database.
+
+### Dashboard
+
+![BookMark dashboard with collection totals, recent bookmarks, and top categories](screenshots/dashboard.png)
+
+### My bookmarks
+
+![Dark-mode bookmark list with search, filters, and public and private bookmark cards](screenshots/bookmarks-dark.png)
+
+### Public Explore
+
+![Public Explore page showing searchable shared bookmark cards](screenshots/explore.png)
+
+## Features
+
+- Save, edit, delete, and favorite bookmarks. Add a category, tags, and notes to each link.
+- Search by title, URL, or notes. Filter by category, tag, and visibility, then sort or paginate the results.
+- Manage categories and tags independently. Deleting either keeps the bookmarks that used it.
+- Browse a dashboard with collection totals, recent bookmarks, and top categories.
+- Share individual bookmarks publicly and switch them back to private at any time.
+- Register, sign in, edit your profile, and change your password. The browser confirms sign-out and remembers your light or dark theme.
+
+## How it works
+
+**Stack** · Python, Django, SQLite, Django templates, Tailwind CSS, and vanilla JavaScript. The hosted demo runs on alwaysdata with Gunicorn and WhiteNoise.
+
+| Entry point | Request and response | Authentication |
+|---|---|---|
+| Browser UI | Django renders HTML pages. Bookmark changes use CSRF-protected HTML forms, such as `POST /bookmarks/42/edit/`. | Django session cookie |
+| JSON API | Clients send HTTP requests under `/api/`, such as `PATCH /api/bookmarks/42/`, and receive JSON or an empty success response. | JWT bearer access token for private routes |
+
+Both entry points use the same SQLite database and bookmark services. Private queries are scoped to the authenticated owner. The registration and profile flows enforce case-insensitive uniqueness for usernames and for supplied email addresses. The API rotates refresh tokens and supports token revocation on logout.
+
+| Folder | Contents |
 |---|---|
-| `backend/` | Django views, SQLite models and migrations, session authentication, and the JSON API. |
-| `frontend/` | Django templates and Tailwind assets for the browser interface. |
-| `docs/design/` | The screen designs. Kept on the owner's computer only, so git ignores this folder. |
+| `backend/` | Django settings, models and migrations, browser views, JSON views, and tests |
+| `frontend/` | Django templates, Tailwind source, and static assets |
+| `screenshots/` | Images of the running app used in this README |
 
-## What the backend does
+[Architecture and database diagram](backend/ARCHITECTURE.md) · [API reference](backend/API.md) · [Sample API requests](backend/api.http) · [Test coverage by requirement](backend/TESTS.md)
 
-- **Accounts:** register, sign in, sign out, change your password, and edit your profile. The browser uses Django sessions and form CSRF tokens. API clients use JWT bearer tokens.
-- **Bookmarks:** save links with a title, notes, one category, and tags. Edit them, delete them, and mark favorites.
-- **Categories and tags:** create, rename, and delete your own. Lists show how many bookmarks use each one.
-- **Search and filters:** search the title, URL, and notes. Combine category, tag, and visibility filters. Sort by newest, oldest, recently updated, or title. The browser shows six bookmarks per page.
-- **Dashboard:** your totals, your newest bookmarks, and your most used categories.
-- **Public sharing:** make a bookmark public so anyone can read it on Explore, and make it private again at any time.
-- **Privacy:** personal collections and management actions are scoped to the signed-in user. Guests can view bookmarks their owners share.
-- **Appearance:** the browser starts in the device's light or dark mode and remembers your choice when you use the theme button.
+## Try the API
 
-[API reference](backend/API.md) · [Example API requests](backend/api.http) · [Architecture and database diagram](backend/ARCHITECTURE.md) · [Test coverage by requirement](backend/TESTS.md)
+Use these public endpoints from a browser, Postman, or a terminal.
+
+```bash
+curl https://zarish-nasir12.alwaysdata.net/api/health/
+curl https://zarish-nasir12.alwaysdata.net/api/public/bookmarks/
+```
+
+For private endpoints, send your credentials as JSON to `POST /api/auth/login/`, then add `Authorization: Bearer <access_token>` to your bookmark requests.
+
+| Method and path | Action |
+|---|---|
+| `GET /api/bookmarks/` | List your saved bookmarks |
+| `POST /api/bookmarks/` | Create a bookmark |
+| `GET /api/bookmarks/{id}/` | Read a bookmark |
+| `PUT /api/bookmarks/{id}/` | Replace the editable fields |
+| `PATCH /api/bookmarks/{id}/` | Update selected fields |
+| `DELETE /api/bookmarks/{id}/` | Delete a bookmark |
 
 ## Run locally
 
-Use Python 3.12 or newer. Building the browser stylesheet also requires Node.js and npm. The setup was verified with Python 3.13 and Node.js 22.
+Use Python 3.12 or newer, plus Node.js and npm for the stylesheet. The project has been tested with Python 3.13 and Node.js 22.
 
-From the repository root, build the stylesheet.
+From a Windows PowerShell terminal, clone the repository and build the stylesheet.
 
 ```powershell
+git clone https://github.com/zarishnasir123/bookmark-management-system.git
+cd bookmark-management-system
 npm.cmd --prefix frontend ci
 npm.cmd --prefix frontend run build
 ```
 
-Set up Django.
+Create the virtual environment and local settings file.
 
 ```powershell
 cd backend
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-
-# Private settings: copy the example, then paste a new secret key into .env
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env
-python -c "import secrets; print(secrets.token_urlsafe(50))"
-
-python manage.py migrate
-python manage.py runserver
+.\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(50))"
 ```
 
-- Open [BookMark](http://127.0.0.1:8000/) to register and sign in.
-- Check the [API health endpoint](http://127.0.0.1:8000/api/health/).
-- To use the [Django admin](http://127.0.0.1:8000/admin/), run `python manage.py createsuperuser` in a separate terminal with the same virtual environment active.
-
-## Try a sample workflow
-
-1. Create an account, add a category named `Django`, and create tags named `authentication` and `reference`.
-2. Save [Django's authentication guide](https://docs.djangoproject.com/en/6.1/topics/auth/) with the title `Django authentication` and a note such as `How login sessions work`. Assign the category and both tags.
-3. In **My bookmarks**, search for `sessions` and filter by `Django` and `authentication`. Open the result and verify the notes and tags.
-4. Edit the bookmark and select **Public**. Open its public link in a signed-out window. Uncheck **Public** and reload that link to verify it returns 404.
-5. Delete the category and confirm that the bookmark is still in **My bookmarks**. Use the bookmark's own **Delete** action to remove it.
-
-## Settings in `backend/.env`
-
-| Variable | What it does | Example |
-|---|---|---|
-| `DJANGO_SECRET_KEY` | Signs the login tokens. The project does not start without it | A long random text |
-| `DJANGO_DEBUG` | `True` only on your own computer | `True` |
-| `DJANGO_ALLOWED_HOSTS` | The addresses this server answers to | `localhost,127.0.0.1` |
-| `DJANGO_CORS_ALLOWED_ORIGINS` | The frontend addresses that may call the API | `http://localhost:5173` |
-| `DJANGO_HTTPS` | `True` only online with https://. It turns on secure cookies, the redirect to https://, and HSTS | `False` |
-| `DJANGO_TRUST_PROXY_HTTPS` | Accepts the HTTPS scheme reported by a proxy that replaces `X-Forwarded-Proto` | `True` on alwaysdata |
-| `DJANGO_SERVE_STATIC` | Serves collected assets with WhiteNoise after installing the production requirements | `True` on the hosted demo |
-| `DJANGO_RATE_LIMIT_REDIS_URL` | Redis primary used by every production worker to share rate limits | `rediss://redis.example.com:6379/0` |
-| `DJANGO_RATE_LIMIT_KEY_PREFIX` | Rate-limit key prefix shared by workers in one environment | `bookmark:rate` |
-| `DJANGO_TRUSTED_PROXY_NETWORKS` | Comma-separated addresses or CIDRs of controlled proxies that supply `X-Forwarded-For` | `10.10.0.2/32` |
-
-Git ignores `backend/.env`, so the secret key never reaches GitHub.
-
-## Run the tests
+Paste the generated value into `DJANGO_SECRET_KEY` in `backend/.env`. Then set up the database and start Django.
 
 ```powershell
-cd backend
-.\.venv\Scripts\Activate.ps1
-python manage.py test
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py runserver
 ```
 
-To see which lines of code no test runs, install the dev tools once:
+On macOS or Linux, use `npm`, `cp .env.example .env`, and `.venv/bin/python` in the corresponding commands.
+
+- Open the [local app](http://127.0.0.1:8000/) and create an account.
+- Use `manage.py createsuperuser` with the same virtual environment to access [Django admin](http://127.0.0.1:8000/admin/).
+- Save a test bookmark, mark it public, and open it on Explore in a signed-out window. Mark it private again to check that the public link returns `404`.
+
+## Tests
+
+From `backend/`, run the test suite with the local virtual environment.
 
 ```powershell
-pip install -r requirements-dev.txt
-coverage run manage.py test
-coverage report
+.\.venv\Scripts\python.exe manage.py test
 ```
 
-## Before the site goes online
+The Redis integration test runs when `DJANGO_TEST_RATE_LIMIT_REDIS_URL` points to a test Redis service. See the [test and coverage guide](backend/TESTS.md) for details.
 
-For the free portfolio deployment, follow the [alwaysdata setup](backend/DEPLOY.md).
+## Deployment
 
-Put these values in the server's `.env`:
-- `DJANGO_DEBUG=False`;
-- `DJANGO_HTTPS=True`;
-- your domain in `DJANGO_ALLOWED_HOSTS`;
-- a new secret key.
+The [alwaysdata deployment guide](backend/DEPLOY.md) covers the free tier, production settings, static assets, migrations, and HTTPS. The portfolio demo uses one Gunicorn worker with in-memory rate limits. Deployments with multiple workers can configure Redis to share the counters.
 
-Set `DJANGO_RATE_LIMIT_REDIS_URL` on all workers. Use the same prefix within one environment and a different prefix for staging. Set `DJANGO_TRUSTED_PROXY_NETWORKS` to the addresses of the proxies you control. Configure the edge proxy to overwrite incoming `X-Forwarded-For` with the client address and subsequent trusted proxies to append their previous hop. Restrict direct access to the application workers. With an empty proxy list, the app uses the direct connection's address.
-
-Run the migrations and deployment checks.
-
-```powershell
-python manage.py migrate
-python manage.py check --deploy --fail-level WARNING
-```
-
-The account migrations report account IDs with conflicting usernames or emails so they can be resolved before a unique index is installed. The label migration detaches relationships that link a bookmark to another user's labels while keeping the bookmarks and labels.
-
-Build the stylesheet, run `python manage.py collectstatic --noinput`, and configure the server to serve the collected files under `/static/`.
-
-### Verify rate limiting in staging
-
-Set `DJANGO_TEST_RATE_LIMIT_REDIS_URL` to a test Redis service and run `python manage.py test core.test_rate_limits.RedisRateLimitIntegrationTests`. The test uses two independent connections and checks that the counter is shared and expires. Through the deployed staging proxy, route requests from one test client across two workers and verify that the eleventh login attempt within a minute returns `429`. Verify that another test client has its own limit. With Redis unreachable, the rate-limited routes return `503`.
-
-### Prune expired token revocations
-
-From `backend`, schedule `python manage.py prune_expired_tokens` hourly using your deployment scheduler. Use the application's Python environment and database configuration. The command removes only rows whose tokens have expired and can be run repeatedly.
+`backend/.env` and the local SQLite database are ignored by Git. Each deployment uses its own secret key and database.
