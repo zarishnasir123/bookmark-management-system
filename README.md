@@ -1,72 +1,184 @@
+<div align="center">
+
 # BookMark Management System
 
-BookMark is a Django app for saving useful links with notes, categories, and tags. Keep bookmarks in a private collection or share individual links on the public Explore page.
+**A Django app and JSON API for saving, organizing and sharing links**
 
-**[Live demo on alwaysdata](https://zarish-nasir12.alwaysdata.net/)** · [Explore public bookmarks](https://zarish-nasir12.alwaysdata.net/explore/) · [API health](https://zarish-nasir12.alwaysdata.net/api/health/)
+Save links with notes, categories and tags, keep them private or share them on a public Explore page, and use the same features from the browser or through a JWT-authenticated JSON API.
+
+[Live demo](https://zarish-nasir12.alwaysdata.net/) · [Public Explore page](https://zarish-nasir12.alwaysdata.net/explore/) · [API health](https://zarish-nasir12.alwaysdata.net/api/health/) · [API reference](backend/API.md)
+
+![Python](https://img.shields.io/badge/Python-1e293b?style=flat-square&logo=python&logoColor=FFD43B)
+![Django](https://img.shields.io/badge/Django_6.1-1e293b?style=flat-square&logo=django&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-1e293b?style=flat-square&logo=sqlite&logoColor=7DB9E8)
+![JWT](https://img.shields.io/badge/JWT-1e293b?style=flat-square&logo=jsonwebtokens&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis_%28optional%29-1e293b?style=flat-square&logo=redis&logoColor=FF6B6B)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-1e293b?style=flat-square&logo=tailwindcss&logoColor=38BDF8)
+
+</div>
+
+---
+
+## Overview
+
+Useful links end up scattered across browser bookmarks, chats and notes, and are hard to find again. BookMark gives each user a private, searchable collection, plus the option to share individual links publicly.
+
+It is my first independent backend portfolio project. The focus is on doing the basics properly: owner-scoped data, a clean service layer, a predictable JSON API, secure token handling and thorough tests.
 
 ## Screenshots
 
 The screenshots show the app with sample data from an isolated local database.
 
-### Dashboard
-
-![BookMark dashboard with collection totals, recent bookmarks, and top categories](screenshots/dashboard.png)
-
-### My bookmarks
+![Dashboard with collection totals, recent bookmarks and top categories](screenshots/dashboard.png)
 
 ![Dark-mode bookmark list with search, filters, and public and private bookmark cards](screenshots/bookmarks-dark.png)
 
-### Public Explore
-
 ![Public Explore page showing searchable shared bookmark cards](screenshots/explore.png)
 
-## Features
+## Key features
 
-- Save, edit, delete, and favorite bookmarks. Add a category, tags, and notes to each link.
-- Search by title, URL, or notes. Filter by category, tag, and visibility, then sort or paginate the results.
-- Manage categories and tags independently. Deleting either keeps the bookmarks that used it.
-- Browse a dashboard with collection totals, recent bookmarks, and top categories.
-- Share individual bookmarks publicly and switch them back to private at any time.
-- Register, sign in, edit your profile, and change your password. The browser confirms sign-out and remembers your light or dark theme.
+- Create, edit, delete and favorite bookmarks, each with a category, tags and notes.
+- Search by title, URL or notes, filter by category, tag and visibility, then sort and paginate.
+- Manage categories and tags separately. Deleting one keeps the bookmarks that used it.
+- A dashboard with collection totals, recent bookmarks and top categories.
+- Share single bookmarks on a public Explore page and make them private again at any time.
+- Registration, sign-in, profile editing and password change, in the browser and through the API.
 
-## How it works
+## Tech stack
 
-**Stack** · Python, Django, SQLite, Django templates, Tailwind CSS, and vanilla JavaScript. The hosted demo runs on alwaysdata with Gunicorn and WhiteNoise.
-
-| Entry point | Request and response | Authentication |
-|---|---|---|
-| Browser UI | Django renders HTML pages. Bookmark changes use CSRF-protected HTML forms, such as `POST /bookmarks/42/edit/`. | Django session cookie |
-| JSON API | Clients send HTTP requests under `/api/`, such as `PATCH /api/bookmarks/42/`, and receive JSON or an empty success response. | JWT bearer access token for private routes |
-
-Both entry points use the same SQLite database and bookmark services. Private queries are scoped to the authenticated owner. The registration and profile flows enforce case-insensitive uniqueness for usernames and for supplied email addresses. The API rotates refresh tokens and supports token revocation on logout.
-
-| Folder | Contents |
+| Layer | Technology |
 |---|---|
-| `backend/` | Django settings, models and migrations, browser views, JSON views, and tests |
-| `frontend/` | Django templates, Tailwind source, and static assets |
-| `screenshots/` | Images of the running app used in this README |
+| Backend | Python, Django 6.1, plain Django JSON views, PyJWT |
+| Database | SQLite through the Django ORM, with constraints and indexes |
+| Rate limiting | In-memory by default, Redis-backed when configured |
+| Frontend | Django templates, Tailwind CSS, vanilla JavaScript |
+| Deployment | alwaysdata, Gunicorn, WhiteNoise |
 
-[Architecture and database diagram](backend/ARCHITECTURE.md) · [API reference](backend/API.md) · [Sample API requests](backend/api.http) · [Test coverage by requirement](backend/TESTS.md)
+## Architecture
 
-## Try the API
+BookMark is a Django monolith with two entry points, the browser UI and the JSON API. Both call the same service and queryset layer, so validation and ownership rules live in one place.
 
-Use these public endpoints from a browser, Postman, or a terminal.
+```mermaid
+flowchart LR
+    B["Browser<br/>session cookie + CSRF"] --> WV["Web views<br/>HTML forms"]
+    C["API client<br/>Bearer access token"] --> AV["API views<br/>JSON"]
+    WV --> S["Services and querysets<br/>ownership, search, atomic writes"]
+    AV --> S
+    S --> DB[("SQLite")]
+    AV -.-> RL["Rate limiter<br/>memory or Redis"]
+```
+
+| App | Responsibility |
+|---|---|
+| `config` | Settings, middleware and routing |
+| `core` | Landing page and shared API helpers for errors, pagination and rate limiting |
+| `accounts` | Custom user model, registration, profile, browser sessions and API tokens |
+| `bookmarks` | Bookmark, category and tag models, ownership filters, search, dashboard queries and atomic writes |
+
+More detail is in [ARCHITECTURE.md](backend/ARCHITECTURE.md).
+
+## Data model
+
+```mermaid
+erDiagram
+    USER ||--o{ BOOKMARK : owns
+    USER ||--o{ CATEGORY : owns
+    USER ||--o{ TAG : owns
+    CATEGORY o|--o{ BOOKMARK : groups
+    BOOKMARK }o--o{ TAG : "tagged with"
+    USER ||--o{ BLACKLISTED_TOKEN : has
+
+    BOOKMARK {
+        string title
+        string url "http or https only"
+        text notes
+        bool is_public
+        bool is_favorite
+        datetime shared_at
+    }
+    CATEGORY {
+        string name "unique per owner, case-insensitive"
+    }
+    TAG {
+        string name "unique per owner, case-insensitive"
+    }
+```
+
+Rules enforced by the database, not only by forms:
+
+- A bookmark needs a non-empty title and an `http://` or `https://` URL (`CheckConstraint`).
+- Category and tag names are unique per owner, ignoring case (`UniqueConstraint` on `Lower('name')`).
+- Usernames, and email addresses when given, are unique ignoring case.
+- Indexes support each user's newest-first list and the public feed.
+
+## Authentication and data isolation
+
+```mermaid
+sequenceDiagram
+    participant C as API client
+    participant A as Django API
+    participant D as Database
+    C->>A: POST /api/auth/login/
+    A-->>C: access token (5 min) + refresh token (1 day)
+    C->>A: GET /api/bookmarks/ with Bearer token
+    A->>D: token blacklisted? token version current?
+    A->>D: bookmarks WHERE owner = this user
+    A-->>C: 200 with only this user's data
+    C->>A: POST /api/auth/refresh/
+    A->>D: blacklist the used refresh token
+    A-->>C: new token pair
+    Note over A,D: A refresh token works once. A second use is rejected.
+```
+
+- Every token carries a unique ID (`jti`). Refresh tokens rotate, and the used one is blacklisted atomically, so two parallel refresh requests can't both succeed.
+- Logout blacklists the pair. Changing the password bumps a per-user token version, which invalidates every existing token.
+- Only HS256 is accepted, so unsigned or wrongly signed tokens are rejected.
+- Every private query is filtered by owner. Another user's bookmark returns `404`, the same as one that doesn't exist.
+- The browser side uses Django sessions with CSRF-protected forms.
+
+## Consistency and performance
+
+- Bookmark writes, including tag changes, run inside `transaction.atomic()`.
+- Two requests creating the same category or tag name at the same moment are handled, and a test covers it.
+- List endpoints load related data with `select_related` and `prefetch_related`. Tests assert a fixed number of queries whatever the list size, for example 5 queries for `GET /api/bookmarks/`.
+- Login, registration, password change and public pages are rate-limited.
+
+## API overview
+
+Full details are in the [API reference](backend/API.md), with ready-to-run requests in [api.http](backend/api.http).
+
+| Area | Endpoints |
+|---|---|
+| Health | `GET /api/health/` |
+| Auth | `POST /api/auth/register/`, `login/`, `refresh/`, `logout/` · `GET /api/auth/me/` · password change |
+| Bookmarks | `GET, POST /api/bookmarks/` · `GET, PUT, PATCH, DELETE /api/bookmarks/{id}/` |
+| Categories and tags | `/api/categories/`, `/api/tags/` |
+| Dashboard | `GET /api/dashboard/` |
+| Public | `GET /api/public/bookmarks/`, `GET /api/public/bookmarks/{id}/` |
+
+Lists are paginated, 10 items by default and at most 50 per page.
+
+Try it from a terminal:
 
 ```bash
 curl https://zarish-nasir12.alwaysdata.net/api/health/
 curl https://zarish-nasir12.alwaysdata.net/api/public/bookmarks/
 ```
 
-For private endpoints, send your credentials as JSON to `POST /api/auth/login/`, then add `Authorization: Bearer <access_token>` to your bookmark requests.
+## Project structure
 
-| Method and path | Action |
-|---|---|
-| `GET /api/bookmarks/` | List your saved bookmarks |
-| `POST /api/bookmarks/` | Create a bookmark |
-| `GET /api/bookmarks/{id}/` | Read a bookmark |
-| `PUT /api/bookmarks/{id}/` | Replace the editable fields |
-| `PATCH /api/bookmarks/{id}/` | Update selected fields |
-| `DELETE /api/bookmarks/{id}/` | Delete a bookmark |
+```text
+bookmark-management-system/
+├── backend/
+│   ├── accounts/     # custom user, auth forms, JWT tokens
+│   ├── bookmarks/    # models, services, querysets, views
+│   ├── core/         # API helpers, pagination, rate limits
+│   ├── config/       # settings and URLs
+│   ├── API.md  ARCHITECTURE.md  TESTS.md  DEPLOY.md
+│   └── api.http
+├── frontend/         # templates, Tailwind source, static files
+└── screenshots/
+```
 
 ## Run locally
 
@@ -104,18 +216,46 @@ On macOS or Linux, use `npm`, `cp .env.example .env`, and `.venv/bin/python` in 
 - Use `manage.py createsuperuser` with the same virtual environment to access [Django admin](http://127.0.0.1:8000/admin/).
 - Save a test bookmark, mark it public, and open it on Explore in a signed-out window. Mark it private again to check that the public link returns `404`.
 
-## Tests
+## Configuration
 
-From `backend/`, run the test suite with the local virtual environment.
+Copy `backend/.env.example` to `backend/.env` and fill in your own values. Never commit `.env`.
 
-```powershell
-.\.venv\Scripts\python.exe manage.py test
+```dotenv
+DJANGO_SECRET_KEY=<generate-a-long-random-value>
+DJANGO_DEBUG=True
+DJANGO_ALLOWED_HOSTS=127.0.0.1,localhost
+# Optional, not in .env.example: share rate limit counters between workers
+DJANGO_RATE_LIMIT_REDIS_URL=redis://localhost:6379/0
 ```
 
-The Redis integration test runs when `DJANGO_TEST_RATE_LIMIT_REDIS_URL` points to a test Redis service. See the [test and coverage guide](backend/TESTS.md) for details.
+## Tests
+
+The suite has 280 test cases covering the browser app, the API, tokens, ownership, rate limits, query counts and deployment settings. Each requirement in the project's SRS is mapped to its tests in [TESTS.md](backend/TESTS.md).
+
+```bash
+cd backend
+python manage.py test
+```
+
+For a coverage report, install `requirements-dev.txt` and run `coverage run manage.py test`, then `coverage report`. The Redis integration test runs when `DJANGO_TEST_RATE_LIMIT_REDIS_URL` points to a test Redis service.
 
 ## Deployment
 
-The [alwaysdata deployment guide](backend/DEPLOY.md) covers the free tier, production settings, static assets, migrations, and HTTPS. The portfolio demo uses one Gunicorn worker with in-memory rate limits. Deployments with multiple workers can configure Redis to share the counters.
+The live demo runs on alwaysdata with Gunicorn and WhiteNoise. The [deployment guide](backend/DEPLOY.md) covers production settings, static files, migrations and HTTPS. The demo uses one worker with in-memory rate limits. Deployments with several workers can point the rate limiter at Redis.
 
-`backend/.env` and the local SQLite database are ignored by Git. Each deployment uses its own secret key and database.
+## Design decisions
+
+- **One service layer for two entry points.** The HTML views and the JSON API share the same services, so a rule can't be enforced in one and forgotten in the other.
+- **404 instead of 403 for other users' data.** It avoids revealing which bookmark IDs exist.
+- **Token blacklist plus token version.** The blacklist stops single tokens. The version invalidates them all at once after a password change.
+- **Constraints in the database.** Invalid titles, URLs and duplicate names are rejected even by direct saves.
+
+## Known limitations and next steps
+
+- SQLite suits the demo. PostgreSQL would be the next step for concurrent production use.
+- The tests are not yet run by CI on every push.
+- There is no browser extension or import from existing browser bookmarks yet.
+
+---
+
+Built by [Zarish Nasir](https://github.com/zarishnasir123).
